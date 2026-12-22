@@ -34,7 +34,7 @@
   h1 { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: clamp(28px, 6vw, 40px); letter-spacing: 0.01em; text-transform: uppercase; margin: 0; }
   .sub { color: var(--fg-soft); font-size: 14px; margin-top: 6px; }
 
-  /* Beheerder-blokje, scrolt gewoon mee met de pagina */
+  /* Beheerder-aanmelden in de header (enkel om in te loggen of het paneel te heropenen) */
   #adminBox {
     display: inline-block; margin: 14px 0 0 14px;
     background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px;
@@ -57,7 +57,7 @@
   .rail { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; overflow-x: auto; }
   .rail select { font-family: 'Work Sans', sans-serif; font-size: 14px; padding: 9px 12px; border: 1.5px solid var(--ink); border-radius: 20px; background: var(--card); color: var(--ink); flex-shrink: 0; }
 
-  main { padding: 20px 16px 60px; max-width: 1100px; margin: 0 auto; }
+  main { padding: 20px 16px 100px; max-width: 1100px; margin: 0 auto; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 26px; margin-top: 10px; }
 
@@ -87,8 +87,44 @@
 
   .empty { text-align: center; padding: 60px 20px; color: var(--fg-soft); }
 
-  /* Admin */
-  .admin-panel { background: var(--card); border: 1.5px solid var(--danger); border-radius: 8px; padding: 18px; margin: 20px 0; }
+  /* Beheer: altijd zichtbare knop + zijpaneel rechts */
+  #adminFab {
+    display: none; position: fixed; right: 16px; bottom: 16px; z-index: 80;
+    align-items: center; gap: 8px; padding: 12px 20px; border-radius: 28px;
+    background: var(--danger); color: #fff; border: 2px solid #fff; cursor: pointer;
+    font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: 0.04em; font-size: 15px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+  }
+  body.is-admin #adminFab { display: flex; }
+  body.drawer-open #adminFab { display: none; }
+
+  #adminDrawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw);
+    background: var(--card); border-left: 3px solid var(--danger); z-index: 90;
+    display: flex; flex-direction: column;
+    transform: translateX(100%); visibility: hidden;
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
+  }
+  body.drawer-open #adminDrawer { transform: none; visibility: visible; transition-delay: 0s; }
+  .drawer-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .drawer-head h2 { font-family: 'Oswald', sans-serif; text-transform: uppercase; color: var(--danger); font-size: 18px; margin: 0; flex: 1; }
+  .drawer-head button { padding: 6px 12px; border-radius: 16px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 12px; cursor: pointer; }
+  .drawer-head button:hover { background: var(--ink); color: #fff; }
+  .drawer-tabs { display: flex; border-bottom: 2px solid var(--line); }
+  .drawer-tabs button {
+    flex: 1; padding: 12px 6px; background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px;
+    font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 14px; letter-spacing: 0.03em; color: var(--ink-soft); cursor: pointer;
+  }
+  .drawer-tabs button.active { color: var(--danger); border-bottom-color: var(--danger); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  #stockSearch { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 14px; margin-bottom: 8px; font-family: 'Work Sans', sans-serif; }
+  #drawerBackdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 85; }
+  @media (max-width: 899px) { body.drawer-open #drawerBackdrop { display: block; } }
+  /* Op een breed scherm duwt het paneel de pagina opzij, zodat je de kaarten blijft zien */
+  @media screen and (min-width: 900px) { body.drawer-open { padding-right: 460px; } }
+
   .admin-panel h2 { font-family: 'Oswald', sans-serif; text-transform: uppercase; color: var(--danger); font-size: 16px; margin-top: 0; }
   .admin-panel form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .admin-panel input, .admin-panel select { font-family: 'Work Sans', sans-serif; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 14px; }
@@ -99,8 +135,8 @@
   .res-row:last-child { border-bottom: none; }
   .res-row .res-info strong { display: block; font-size: 13.5px; }
   .res-row .res-info span { color: var(--ink-soft); font-size: 12.5px; }
-  .res-row button, .stock-variant-row button { flex-shrink: 0; padding: 6px 14px; border-radius: 16px; font-size: 12px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; }
-  .res-row button:hover, .stock-variant-row button:hover { background: var(--ink); color: #fff; }
+  .res-row button, .stock-variant-row button, .stock-item-header button { flex-shrink: 0; padding: 6px 14px; border-radius: 16px; font-size: 12px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; }
+  .res-row button:hover, .stock-variant-row button:hover, .stock-item-header button:hover { background: var(--ink); color: #fff; }
   .res-empty { font-size: 13px; color: var(--ink-soft); padding: 6px 0; }
 
   .stock-item { border-bottom: 1px solid var(--line); padding: 12px 0; }
@@ -161,8 +197,9 @@
 
 <div class="rail">
   <select id="filterCategorie">
-    <option value="">Kind & volwassene</option>
+    <option value="">Kind, tiener & volwassene</option>
     <option value="Kind">Kind</option>
+    <option value="Tiener">Tiener</option>
     <option value="Volwassene">Volwassene</option>
   </select>
   <select id="filterKledingsoort">
@@ -181,18 +218,38 @@
 <main>
   <div id="grid" class="grid"></div>
   <div id="emptyState" class="empty" style="display:none;">Geen items gevonden met deze filters.</div>
+</main>
 
-  <div id="adminPanel" class="admin-panel" style="display:none;">
-    <h2>Openstaande reservaties <span class="admin-badge" id="adminVestigingLabel">Ninove</span></h2>
+<button type="button" id="adminFab" aria-expanded="false" aria-controls="adminDrawer">Beheer</button>
+<div id="drawerBackdrop"></div>
+<aside id="adminDrawer" class="admin-panel" role="dialog" aria-label="Beheer">
+  <div class="drawer-head">
+    <h2>Beheer <span class="admin-badge" id="adminVestigingLabel">Ninove</span></h2>
+    <button type="button" id="adminLogoutBtn">Afmelden</button>
+    <button type="button" id="drawerCloseBtn" aria-label="Sluiten">Sluiten</button>
+  </div>
+  <div class="drawer-tabs">
+    <button type="button" class="active" data-tab="reservaties">Reservaties</button>
+    <button type="button" data-tab="voorraad">Voorraad</button>
+    <button type="button" data-tab="toevoegen">Toevoegen</button>
+  </div>
+  <div class="drawer-body">
+    <section class="tab-pane active" data-pane="reservaties">
+    <h2>Openstaande reservaties</h2>
     <p style="font-size:13px;color:var(--ink-soft);margin-top:-4px;">Breng een specifieke reservatie afzonderlijk terug, of druk het overzicht van deze vestiging af.</p>
     <div id="adminReservationsList"></div>
     <button type="button" class="btn secondary" id="printOverviewBtn" style="margin-top:12px;">Overzicht afdrukken (huidige vestiging)</button>
 
-    <h2 style="margin-top:26px;">Voorraad beheren</h2>
+    </section>
+    <section class="tab-pane" data-pane="voorraad">
+    <h2>Voorraad beheren</h2>
     <p style="font-size:13px;color:var(--ink-soft);margin-top:-4px;">Verminder de voorraad bij slijtage, of verwijder een maat of een volledig item.</p>
+    <input type="search" id="stockSearch" placeholder="Zoek op naam, type, kleur of ID…">
     <div id="stockManageList"></div>
 
-    <h2 style="margin-top:26px;">Maat toevoegen aan bestaand item</h2>
+    </section>
+    <section class="tab-pane" data-pane="toevoegen">
+    <h2>Maat toevoegen aan bestaand item</h2>
     <form id="addVariantForm">
       <select name="itemId" class="full" required><option value="">Kies een item…</option></select>
       <input type="text" name="maat" placeholder="Maat (bv. XL)">
@@ -200,15 +257,16 @@
       <button type="submit" class="btn full" style="grid-column:1/-1;">Maat toevoegen</button>
     </form>
 
-    <h2 style="margin-top:26px;">Nieuw item toevoegen</h2>
+    <h2 style="margin-top:30px;">Nieuw item toevoegen</h2>
     <p style="font-size:13px;color:var(--ink-soft);margin-top:-4px;">Plak bij foto gerust gewoon de gewone Drive-deellink — die wordt automatisch omgezet naar de juiste vorm.</p>
     <form id="addItemForm">
       <input type="text" name="naam" placeholder="Naam (bv. Zwarte broek jazz)" required>
       <input type="text" name="type" placeholder="Type (bv. Broek)" required>
       <input type="text" name="kleur" placeholder="Kleur (bv. Zwart)">
       <select name="categorie" required>
-        <option value="">Kind of volwassene?</option>
+        <option value="">Kind, tiener of volwassene?</option>
         <option value="Kind">Kind</option>
+        <option value="Tiener">Tiener</option>
         <option value="Volwassene">Volwassene</option>
       </select>
       <select name="kledingsoort" required>
@@ -225,8 +283,10 @@
       <input type="text" name="beschrijving" placeholder="Korte beschrijving" class="full">
       <button type="submit" class="btn full" style="grid-column:1/-1;">Item toevoegen</button>
     </form>
+    </section>
   </div>
-</main>
+</aside>
+
 
 <div id="printArea">
   <h1 id="printTitle">Overzicht openstaande reservaties</h1>
@@ -257,7 +317,7 @@
 
 <script>
   // ==== CONFIGURATIE ====
-  const API_URL = 'https://script.google.com/macros/s/AKfycbwCJBzxppJHwhEa8Fcd-fllIAZl91J3B27dpvDd93cXIKKjsVqENHChO92LBMRUy_A7YA/exec';
+  const API_URL = 'PLAK_HIER_JE_APPS_SCRIPT_WEBAPP_URL';
 
   let items = [];
   let teachers = [];
@@ -465,26 +525,63 @@
     }
   });
 
-  // ==== BEHEERDER: aan- en afmelden ====
-  document.getElementById('adminToggleBtn').addEventListener('click', () => {
-    if (isAdmin) {
-      isAdmin = false;
-      document.getElementById('adminPanel').style.display = 'none';
-      document.getElementById('adminToggleBtn').textContent = 'Beheerder aanmelden';
-      render();
-      return;
-    }
+  // ==== BEHEERDER: aan- en afmelden + zijpaneel ====
+  const adminToggleBtn = document.getElementById('adminToggleBtn');
+  const adminFab = document.getElementById('adminFab');
+
+  function setDrawer(open) {
+    document.body.classList.toggle('drawer-open', open);
+    adminFab.setAttribute('aria-expanded', String(open));
+    adminToggleBtn.textContent = isAdmin ? (open ? 'Beheer sluiten' : 'Beheer openen') : 'Beheerder aanmelden';
+  }
+
+  function showTab(name) {
+    document.querySelectorAll('.drawer-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === name));
+    document.querySelector('.drawer-body').scrollTop = 0;
+  }
+  document.querySelectorAll('.drawer-tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  async function adminLogin() {
     const pw = prompt('Beheerderswachtwoord:');
     if (pw === null) return;
     window.__adminPassword = pw.trim();
+    // De eerste opvraging van de reservaties dient meteen als wachtwoordcontrole.
+    const res = await loadAdminReservations();
+    if (!res.success) {
+      window.__adminPassword = '';
+      showToast(res.error, true);
+      return;
+    }
     isAdmin = true;
-    document.getElementById('adminPanel').style.display = 'block';
-    document.getElementById('adminToggleBtn').textContent = 'Beheerder afmelden';
-    loadAdminReservations();
+    document.body.classList.add('is-admin');
     renderStockManageList();
     populateItemSelect();
     render();
+    showTab('reservaties');
+    setDrawer(true);
+  }
+
+  function adminLogout() {
+    isAdmin = false;
+    window.__adminPassword = '';
+    document.body.classList.remove('is-admin');
+    setDrawer(false);
+    render();
+  }
+
+  adminToggleBtn.addEventListener('click', () => {
+    if (!isAdmin) adminLogin();
+    else setDrawer(!document.body.classList.contains('drawer-open'));
   });
+  adminFab.addEventListener('click', () => setDrawer(true));
+  document.getElementById('drawerCloseBtn').addEventListener('click', () => setDrawer(false));
+  document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
+  document.getElementById('adminLogoutBtn').addEventListener('click', adminLogout);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) setDrawer(false);
+  });
+  document.getElementById('stockSearch').addEventListener('input', renderStockManageList);
 
   // ==== BEHEERDER: reservaties ====
   async function adminReset(itemId) {
@@ -504,8 +601,8 @@
     const container = document.getElementById('adminReservationsList');
     container.innerHTML = '<p class="res-empty">Bezig met laden…</p>';
     const res = await postAction({ action: 'adminActiveReservations', vestiging: currentVestiging, password: window.__adminPassword });
-    if (!res.success) { container.innerHTML = `<p class="res-empty">${res.error}</p>`; return; }
-    if (res.reservations.length === 0) { container.innerHTML = '<p class="res-empty">Geen openstaande reservaties in ' + currentVestiging + '.</p>'; return; }
+    if (!res.success) { container.innerHTML = `<p class="res-empty">${res.error}</p>`; return res; }
+    if (res.reservations.length === 0) { container.innerHTML = '<p class="res-empty">Geen openstaande reservaties in ' + currentVestiging + '.</p>'; return res; }
     container.innerHTML = res.reservations.map(r => `
       <div class="res-row">
         <div class="res-info">
@@ -515,6 +612,7 @@
         <button type="button" onclick="returnOneReservation(${r.rij})">Terugbrengen</button>
       </div>
     `).join('');
+    return res;
   }
 
   async function returnOneReservation(rij) {
@@ -534,7 +632,12 @@
   function renderStockManageList() {
     const container = document.getElementById('stockManageList');
     if (items.length === 0) { container.innerHTML = '<p class="res-empty">Nog geen items.</p>'; return; }
-    container.innerHTML = items.map(i => `
+    const zoek = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
+    const zichtbaar = zoek
+      ? items.filter(i => [i.ID, i.Naam, i.Type, i.Kleur].some(w => String(w || '').toLowerCase().includes(zoek)))
+      : items;
+    if (zichtbaar.length === 0) { container.innerHTML = '<p class="res-empty">Geen items gevonden voor deze zoekterm.</p>'; return; }
+    container.innerHTML = zichtbaar.map(i => `
       <div class="stock-item">
         <div class="stock-item-header">
           <div><strong>${i.Naam}</strong> <span class="mini-meta">(${i.Type || '—'} · ${i.Kleur || '—'})</span></div>
