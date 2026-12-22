@@ -35,13 +35,13 @@
   .sub { color: var(--fg-soft); font-size: 14px; margin-top: 6px; }
 
   /* Beheerder-aanmelden in de header (enkel om in te loggen of het paneel te heropenen) */
-  #adminBox {
+  #adminBox, #mineBox {
     display: inline-block; margin: 14px 0 0 14px;
     background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px;
     padding: 7px 10px; box-shadow: 3px 4px 0 rgba(0,0,0,0.35);
   }
-  #adminBox button { background: none; border: none; color: var(--ink); font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer; }
-  #adminBox button:hover { color: var(--accent); }
+  #adminBox button, #mineBox button { background: none; border: none; color: var(--ink); font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer; }
+  #adminBox button:hover, #mineBox button:hover { color: var(--accent); }
 
   /* Vestiging-schakelaar */
   .vestiging-bar { display: flex; justify-content: center; gap: 0; padding: 16px; background: var(--bg); }
@@ -55,13 +55,16 @@
 
   /* Filter rail */
   .rail { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; overflow-x: auto; }
+  /* Gecentreerd; op smalle schermen blijft het zijwaarts scrollen (auto-marges knippen niets af) */
+  .rail select:first-child { margin-left: auto; }
+  .rail select:last-child { margin-right: auto; }
   .rail select { font-family: 'Work Sans', sans-serif; font-size: 14px; padding: 9px 12px; border: 1.5px solid var(--ink); border-radius: 20px; background: var(--card); color: var(--ink); flex-shrink: 0; }
 
   main { padding: 20px 16px 100px; max-width: 1100px; margin: 0 auto; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 26px; margin-top: 10px; }
 
-  .tag { background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 14px 14px 16px; position: relative; transform: rotate(-0.6deg); transition: transform 0.15s ease, box-shadow 0.15s ease; box-shadow: 3px 4px 0 rgba(42,37,33,0.08); }
+  .tag { background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 14px 14px 16px; position: relative; transform: rotate(-0.6deg); transition: transform 0.15s ease, box-shadow 0.15s ease; box-shadow: 3px 4px 0 rgba(42,37,33,0.08); display: flex; flex-direction: column; }
   .tag:nth-child(even) { transform: rotate(0.6deg); }
   .tag:hover { transform: rotate(0deg) translateY(-3px); box-shadow: 5px 8px 0 rgba(42,37,33,0.12); }
   .tag::before { content: ''; position: absolute; top: 10px; left: 10px; width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--bg); }
@@ -73,7 +76,7 @@
   .meta span:not(:last-child)::after { content: ' · '; }
   .desc { font-size: 13px; color: var(--ink-soft); margin-bottom: 10px; min-height: 18px; }
 
-  .maten-lijst { font-family: 'Space Mono', monospace; font-size: 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .maten-lijst { font-family: 'Space Mono', monospace; font-size: 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1 1 auto; }
   .maten-lijst span { padding: 3px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink-soft); }
   .maten-lijst span.laag { color: var(--danger); border-color: var(--danger); }
   .maten-lijst span.op { text-decoration: line-through; opacity: 0.5; }
@@ -157,6 +160,18 @@
   .modal h3 { font-family: 'Oswald', sans-serif; text-transform: uppercase; margin-top: 0; }
   .modal label { display: block; font-size: 13px; color: var(--ink-soft); margin: 12px 0 4px; }
   .modal select, .modal input { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 14px; font-family: 'Work Sans', sans-serif; }
+  .modal.wide { max-width: 520px; max-height: 85vh; overflow-y: auto; }
+  .mine-list { list-style: none; margin: 14px 0 0; padding: 0; }
+  .mine-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .mine-list li:last-child { border-bottom: none; }
+  .mine-list .m-naam { font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: 0.01em; }
+  .mine-list .m-sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+  .mine-list .m-rechts { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .mine-list .m-undo { font-family: 'Work Sans', sans-serif; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 14px; border: 1.5px solid var(--danger); background: none; color: var(--danger); cursor: pointer; }
+  .mine-list .m-undo:hover { background: var(--danger); color: #fff; }
+  .mine-list .m-undo:disabled { opacity: .5; cursor: default; }
+  .mine-list .m-aantal { font-family: 'Space Mono', monospace; font-size: 13px; white-space: nowrap; }
+  .mine-note { font-size: 12.5px; color: var(--ink-soft); margin: 14px 0 0; }
   .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
   .modal-actions .btn { flex: 1; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 20px; font-size: 14px; z-index: 200; opacity: 0; transition: opacity 0.2s ease; }
@@ -187,6 +202,9 @@
   <p class="sub">Bekijk wat er in de garagebox zit, filter op type, kleur of maat, en reserveer voor de volgende show.</p>
   <div id="adminBox">
     <button id="adminToggleBtn" type="button">Beheerder aanmelden</button>
+  </div>
+  <div id="mineBox">
+    <button id="mineBtn" type="button">Mijn uitleningen</button>
   </div>
 </header>
 
@@ -309,6 +327,18 @@
     <div class="modal-actions">
       <button class="btn secondary" id="reserveCancel" type="button">Annuleren</button>
       <button class="btn" id="reserveConfirm" type="button">Bevestigen</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mineOverlay">
+  <div class="modal wide">
+    <h3>Mijn uitleningen</h3>
+    <label for="mineTeacher">Jouw naam</label>
+    <select id="mineTeacher"></select>
+    <div id="mineResult" aria-live="polite"></div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="mineClose" type="button">Sluiten</button>
     </div>
   </div>
 </div>
@@ -523,6 +553,79 @@
       knop.disabled = false;
       knop.textContent = oorspronkelijkeTekst;
     }
+  });
+
+  // ==== MIJN UITLEENGESCHIEDENIS: wat heeft deze leerkracht nu uitgeleend? ====
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+  let mineAanvraag = 0;
+  async function laadMijnUitleningen() {
+    const naam = document.getElementById('mineTeacher').value;
+    const box = document.getElementById('mineResult');
+    if (!naam) { box.innerHTML = '<p class="mine-note">Kies je naam om je uitleningen te zien.</p>'; return; }
+    localStorage.setItem('kostuum_leerkracht', naam);
+    const nummer = ++mineAanvraag;
+    box.innerHTML = '<p class="mine-note">Even laden…</p>';
+    let res;
+    try {
+      const r = await fetch(API_URL + '?action=mine&teacher=' + encodeURIComponent(naam));
+      res = await r.json();
+    } catch (err) {
+      res = { success: false, error: 'Verbindingsfout: ' + err.message };
+    }
+    if (nummer !== mineAanvraag) return; // een nieuwere keuze is intussen gemaakt
+    if (!res.success) { box.innerHTML = '<p class="mine-note">' + esc(res.error) + '</p>'; return; }
+    if (res.uitleningen.length === 0) {
+      box.innerHTML = '<p class="mine-note">Je hebt momenteel niets uitgeleend.</p>';
+      return;
+    }
+    const totaal = res.uitleningen.reduce((som, u) => som + Number(u.aantal || 0), 0);
+    box.innerHTML = '<ul class="mine-list">' + res.uitleningen.map(u => `
+      <li>
+        <div>
+          <div class="m-naam">${esc(u.itemNaam)}</div>
+          <div class="m-sub">${esc(u.itemId)}${u.maat ? ' · maat ' + esc(u.maat) : ''} · ${esc(u.vestiging)} · sinds ${esc(u.datum)}</div>
+        </div>
+        <div class="m-rechts">
+          <div class="m-aantal">${esc(u.aantal)} stuk${Number(u.aantal) === 1 ? '' : 's'}</div>
+          <button type="button" class="m-undo" data-rij="${esc(u.rij)}" data-variant="${esc(u.variantId)}" data-naam="${esc(u.itemNaam)}">Ongedaan maken</button>
+        </div>
+      </li>`).join('') + '</ul>' +
+      '<p class="mine-note">Totaal: ' + totaal + ' stuk' + (totaal === 1 ? '' : 's') + '. Met "Ongedaan maken" haal je een vergissing weer weg en komt het item meteen terug beschikbaar. Breng je iets echt terug? Geef dat door aan de beheerder.</p>';
+  }
+  document.getElementById('mineResult').addEventListener('click', async e => {
+    const knop = e.target.closest('.m-undo');
+    if (!knop) return;
+    const naam = document.getElementById('mineTeacher').value;
+    if (!confirm('Reservatie van "' + knop.dataset.naam + '" ongedaan maken? Het item komt meteen terug beschikbaar.')) return;
+    knop.disabled = true;
+    const res = await postAction({ action: 'cancelMine', teacher: naam, rij: Number(knop.dataset.rij), variantId: knop.dataset.variant });
+    if (res.success) {
+      items = res.items;
+      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers }));
+      populateFilters();
+      render();
+      showToast('Reservatie ongedaan gemaakt.');
+    } else {
+      showToast(res.error, true);
+    }
+    laadMijnUitleningen();
+  });
+  document.getElementById('mineBtn').addEventListener('click', () => {
+    const select = document.getElementById('mineTeacher');
+    select.innerHTML = '<option value="">Kies je naam</option>' + teachers.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    const onthouden = localStorage.getItem('kostuum_leerkracht');
+    if (onthouden && teachers.includes(onthouden)) select.value = onthouden;
+    document.getElementById('mineOverlay').classList.add('open');
+    laadMijnUitleningen();
+  });
+  document.getElementById('mineTeacher').addEventListener('change', laadMijnUitleningen);
+  document.getElementById('mineClose').addEventListener('click', () => {
+    document.getElementById('mineOverlay').classList.remove('open');
+  });
+  document.getElementById('mineOverlay').addEventListener('click', e => {
+    if (e.target.id === 'mineOverlay') e.currentTarget.classList.remove('open');
   });
 
   // ==== BEHEERDER: aan- en afmelden + zijpaneel ====
