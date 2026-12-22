@@ -17,6 +17,15 @@
     --accent: #ff2d6a;
     --danger: #d1233f;
     --line: #e3ddd3;
+    --accent-tekst: #ffffff;
+    --ctrl-bg: #ffffff;
+    --ctrl-ink: #141414;
+    --tag-bg: #ffffff;
+    --tag-ink: #141414;
+    --tag-soft: #6b6259;
+    --tag-border: #141414;
+    --tag-line: #e3ddd3;
+    --banner-h: 220px;
   }
   * { box-sizing: border-box; }
   body {
@@ -34,54 +43,57 @@
   h1 { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: clamp(28px, 6vw, 40px); letter-spacing: 0.01em; text-transform: uppercase; margin: 0; }
   .sub { color: var(--fg-soft); font-size: 14px; margin-top: 6px; }
 
-  /* Beheerder-aanmelden in de header (enkel om in te loggen of het paneel te heropenen) */
+  /* Bovenaan: banner met links bovenaan de knoppen Admin en Mijn uitleningen */
+  .top { position: relative; }
+  .banner { display: none; position: relative; height: clamp(120px, 45vw, var(--banner-h)); overflow: hidden; background: #000; }
+  body.heeft-banner .banner { display: block; }
+  .banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s ease; }
+  .banner img.actief { opacity: 1; }
+  .topbar { position: absolute; top: 14px; left: 14px; z-index: 20; display: flex; gap: 10px; }
+  body:not(.heeft-banner) header { padding-top: 64px; }
   #adminBox, #mineBox {
-    display: inline-block; margin: 14px 0 0 14px;
-    background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px;
-    padding: 7px 10px; box-shadow: 3px 4px 0 rgba(0,0,0,0.35);
+    background: var(--ctrl-bg); border: 1.5px solid var(--ctrl-ink); border-radius: 8px;
+    padding: 7px 12px; box-shadow: 3px 4px 0 rgba(0,0,0,0.35);
   }
-  #adminBox button, #mineBox button { background: none; border: none; color: var(--ink); font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer; }
+  #adminBox button, #mineBox button { background: none; border: none; color: var(--ctrl-ink); font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer; }
   #adminBox button:hover, #mineBox button:hover { color: var(--accent); }
 
-  /* Vestiging-schakelaar */
-  .vestiging-bar { display: flex; justify-content: center; gap: 0; padding: 16px; background: var(--bg); }
+  /* Vestiging-schakelaar: twee even grote helften, links, met de filters er meteen rechts tegen */
+  .vestiging-bar { display: inline-grid; grid-template-columns: 1fr 1fr; flex-shrink: 0; }
   .vestiging-bar button {
     font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 14px; letter-spacing: 0.02em;
-    padding: 10px 26px; border: 1.5px solid var(--accent); background: transparent; color: var(--fg-soft); cursor: pointer;
+    padding: 9px 22px; border: 1.5px solid var(--accent); background: transparent; color: var(--fg-soft); cursor: pointer;
   }
   .vestiging-bar button:first-child { border-radius: 20px 0 0 20px; }
   .vestiging-bar button:last-child { border-radius: 0 20px 20px 0; border-left: none; }
-  .vestiging-bar button.active { background: var(--accent); color: #fff; }
+  .vestiging-bar button.active { background: var(--accent); color: var(--accent-tekst); }
 
   /* Filter rail */
-  .rail { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; overflow-x: auto; }
-  /* Gecentreerd; op smalle schermen blijft het zijwaarts scrollen (auto-marges knippen niets af) */
-  .rail select:first-child { margin-left: auto; }
-  .rail select:last-child { margin-right: auto; }
-  .rail select { font-family: 'Work Sans', sans-serif; font-size: 14px; padding: 9px 12px; border: 1.5px solid var(--ink); border-radius: 20px; background: var(--card); color: var(--ink); flex-shrink: 0; }
+  .rail { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; overflow-x: auto; }
+  .rail select { font-family: 'Work Sans', sans-serif; font-size: 14px; padding: 9px 12px; border: 1.5px solid var(--ctrl-ink); border-radius: 20px; background: var(--ctrl-bg); color: var(--ctrl-ink); flex-shrink: 0; }
 
   main { padding: 20px 16px 100px; max-width: 1100px; margin: 0 auto; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 26px; margin-top: 10px; }
 
-  .tag { background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 14px 14px 16px; position: relative; transform: rotate(-0.6deg); transition: transform 0.15s ease, box-shadow 0.15s ease; box-shadow: 3px 4px 0 rgba(42,37,33,0.08); display: flex; flex-direction: column; }
+  .tag { background: var(--tag-bg); color: var(--tag-ink); border: 1.5px solid var(--tag-border); border-radius: 6px; padding: 14px 14px 16px; position: relative; transform: rotate(-0.6deg); transition: transform 0.15s ease, box-shadow 0.15s ease; box-shadow: 3px 4px 0 rgba(42,37,33,0.08); display: flex; flex-direction: column; }
   .tag:nth-child(even) { transform: rotate(0.6deg); }
   .tag:hover { transform: rotate(0deg) translateY(-3px); box-shadow: 5px 8px 0 rgba(42,37,33,0.12); }
-  .tag::before { content: ''; position: absolute; top: 10px; left: 10px; width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--bg); }
-  .tag-id { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--ink-soft); text-align: right; margin-bottom: 4px; }
-  .tag img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 3px; border: 1px solid var(--line); margin: 6px 0 10px; background: var(--line); }
-  .tag .noimg { width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px dashed var(--ink-soft); margin: 6px 0 10px; color: var(--ink-soft); font-size: 12px; background: var(--line); }
+  .tag::before { content: ''; position: absolute; top: 10px; left: 10px; width: 12px; height: 12px; border: 1.5px solid var(--tag-border); border-radius: 50%; background: var(--bg); }
+  .tag-id { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--tag-soft); text-align: right; margin-bottom: 4px; }
+  .tag img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 3px; border: 1px solid var(--tag-line); margin: 6px 0 10px; background: var(--tag-line); }
+  .tag .noimg { width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px dashed var(--tag-soft); margin: 6px 0 10px; color: var(--tag-soft); font-size: 12px; background: var(--tag-line); }
   .tag h3 { font-family: 'Oswald', sans-serif; font-size: 18px; text-transform: uppercase; letter-spacing: 0.01em; margin: 0 0 4px; }
-  .meta { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 8px; }
+  .meta { font-size: 12.5px; color: var(--tag-soft); margin-bottom: 8px; }
   .meta span:not(:last-child)::after { content: ' · '; }
-  .desc { font-size: 13px; color: var(--ink-soft); margin-bottom: 10px; min-height: 18px; }
+  .desc { font-size: 13px; color: var(--tag-soft); margin-bottom: 10px; min-height: 18px; }
 
   .maten-lijst { font-family: 'Space Mono', monospace; font-size: 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1 1 auto; }
-  .maten-lijst span { padding: 3px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink-soft); }
+  .maten-lijst span { padding: 3px 8px; border: 1px solid var(--tag-line); border-radius: 10px; color: var(--tag-soft); }
   .maten-lijst span.laag { color: var(--danger); border-color: var(--danger); }
   .maten-lijst span.op { text-decoration: line-through; opacity: 0.5; }
 
-  .btn { width: 100%; padding: 10px; border-radius: 20px; border: 1.5px solid var(--accent); background: var(--accent); color: #fff; font-family: 'Work Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+  .btn { width: 100%; padding: 10px; border-radius: 20px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-tekst); font-family: 'Work Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
   .btn:hover { background: #fff; color: var(--accent); }
   .btn:disabled { background: var(--line); border-color: var(--line); color: var(--ink-soft); cursor: not-allowed; }
   .btn.secondary { background: var(--card); color: var(--ink); border-color: var(--ink); }
@@ -142,7 +154,7 @@
   .res-row button:hover, .stock-variant-row button:hover, .stock-item-header button:hover { background: var(--ink); color: #fff; }
   .sort-bar { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 12.5px; color: var(--ink-soft); }
   .sort-bar button { padding: 5px 12px; border-radius: 14px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 12px; cursor: pointer; }
-  .sort-bar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sort-bar button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-tekst); }
   .res-head { font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: 0.02em; font-size: 14px; padding: 12px 0 2px; border-bottom: 2px solid var(--ink); }
   .res-head:first-child { padding-top: 2px; }
   .res-empty { font-size: 13px; color: var(--ink-soft); padding: 6px 0; }
@@ -209,25 +221,30 @@
 </head>
 <body>
 
+<div class="top">
+  <div class="banner" id="banner" aria-hidden="true"></div>
+  <div class="topbar">
+    <div id="adminBox">
+      <button id="adminToggleBtn" type="button">Admin</button>
+    </div>
+    <div id="mineBox">
+      <button id="mineBtn" type="button">Mijn uitleningen</button>
+    </div>
+  </div>
+</div>
+
 <header>
   <img src="logo.jpg" alt="FLEX Dansschool Ninove - Denderhoutem" class="logo">
   <p class="eyebrow">Flex · Voorraad achter de schermen</p>
   <h1>Kostuumdepot</h1>
   <p class="sub">Bekijk wat er in de garagebox zit, filter op type, kleur of maat, en reserveer voor de volgende show.</p>
-  <div id="adminBox">
-    <button id="adminToggleBtn" type="button">Beheerder aanmelden</button>
-  </div>
-  <div id="mineBox">
-    <button id="mineBtn" type="button">Mijn uitleningen</button>
-  </div>
 </header>
 
-<div class="vestiging-bar">
-  <button id="btnNinove" data-vestiging="Ninove" class="active">Ninove</button>
-  <button id="btnDenderhoutem" data-vestiging="Denderhoutem">Denderhoutem</button>
-</div>
-
 <div class="rail">
+  <div class="vestiging-bar">
+    <button id="btnNinove" data-vestiging="Ninove" class="active">Ninove</button>
+    <button id="btnDenderhoutem" data-vestiging="Denderhoutem">Denderhoutem</button>
+  </div>
   <select id="filterCategorie">
     <option value="">Kind, tiener & volwassene</option>
     <option value="Kind">Kind</option>
@@ -252,11 +269,11 @@
   <div id="emptyState" class="empty" style="display:none;">Geen items gevonden met deze filters.</div>
 </main>
 
-<button type="button" id="adminFab" aria-expanded="false" aria-controls="adminDrawer">Beheer</button>
+<button type="button" id="adminFab" aria-expanded="false" aria-controls="adminDrawer">Admin</button>
 <div id="drawerBackdrop"></div>
-<aside id="adminDrawer" class="admin-panel" role="dialog" aria-label="Beheer">
+<aside id="adminDrawer" class="admin-panel" role="dialog" aria-label="Admin">
   <div class="drawer-head">
-    <h2>Beheer <span class="admin-badge" id="adminVestigingLabel">Ninove</span></h2>
+    <h2>Admin <span class="admin-badge" id="adminVestigingLabel">Ninove</span></h2>
     <button type="button" id="adminLogoutBtn">Afmelden</button>
     <button type="button" id="drawerCloseBtn" aria-label="Sluiten">Sluiten</button>
   </div>
@@ -368,7 +385,7 @@
 
 <script>
   // ==== CONFIGURATIE ====
-  const API_URL = 'https://script.google.com/macros/s/AKfycbzExVRfCGQM2Rzh-XuUGGRF_4fTs8MBiUTqOv67PTUNEWBDQsofFS0NxSOodE25rN_7EA/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbx0WD1ojJ1NGwUtD-0FlG1rfIJ8M3llTe6vFnZt0zX8QEik6-3qZ--0WHHi7RowrDkKGw/exec';
 
   let items = [];
   let teachers = [];
@@ -376,6 +393,66 @@
   let isAdmin = false;
   let currentItem = null;
   let currentVestiging = localStorage.getItem('kostuum_vestiging') || 'Ninove';
+  let instellingen = null;   // kleuren en banner, uit het tabblad Instellingen van de Sheet
+
+  function bewaarCache() {
+    try { localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen, instellingen })); } catch (e) { /* vol of geblokkeerd: niet erg */ }
+  }
+
+  // ==== KLEUREN EN BANNER (komen uit het tabblad Instellingen) ====
+  let bannerTimer = null, bannerSleutel = '';
+  function pasInstellingenToe(inst) {
+    if (!inst) return;
+    const root = document.documentElement.style;
+    Object.keys(inst.css || {}).forEach(k => {
+      if (/^--[a-z-]+$/.test(k) && /^#[0-9a-f]{3,8}$/i.test(inst.css[k])) root.setProperty(k, inst.css[k]);
+    });
+    const b = inst.banner || {};
+    const hoogte = Number(b.hoogte) || 220;
+    root.setProperty('--banner-h', hoogte + 'px');
+    toonBanner((b.fotos || []).filter(u => /^https:\/\//.test(u)), Number(b.wissel) || 6);
+  }
+  function toonBanner(fotos, wissel) {
+    const sleutel = fotos.join('|') + '#' + wissel;
+    if (sleutel === bannerSleutel) return;          // niets veranderd: de lopende wissel niet onderbreken
+    bannerSleutel = sleutel;
+    clearInterval(bannerTimer);
+    const el = document.getElementById('banner');
+    el.innerHTML = '';
+    document.body.classList.toggle('heeft-banner', fotos.length > 0);
+    if (!fotos.length) return;
+    let huidig = 0;
+    fotos.forEach((url, i) => {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = url;
+      if (i === 0) img.classList.add('actief');
+      // Een foto die niet laadt (bv. niet gedeeld) wordt overgeslagen
+      img.addEventListener('error', () => {
+        img.remove();
+        const over = el.querySelectorAll('img');
+        if (!over.length) document.body.classList.remove('heeft-banner');
+        else if (!el.querySelector('img.actief')) over[0].classList.add('actief');
+      });
+      el.appendChild(img);
+    });
+    if (fotos.length > 1) {
+      bannerTimer = setInterval(() => {
+        const imgs = el.querySelectorAll('img');
+        if (imgs.length < 2) return;
+        const nu = el.querySelector('img.actief');
+        let idx = Array.prototype.indexOf.call(imgs, nu);
+        if (nu) nu.classList.remove('actief');
+        idx = (idx + 1) % imgs.length;
+        imgs[idx].classList.add('actief');
+      }, wissel * 1000);
+    }
+  }
+  // Meteen bij het openen: de laatst bekende kleuren (geen flits van de standaardkleuren)
+  try {
+    const eerder = JSON.parse(localStorage.getItem('kostuum_items_cache') || 'null');
+    if (eerder && eerder.instellingen) { instellingen = eerder.instellingen; pasInstellingenToe(instellingen); }
+  } catch (e) { /* corrupte cache negeren */ }
 
   const grid = document.getElementById('grid');
   const emptyState = document.getElementById('emptyState');
@@ -412,6 +489,7 @@
         items = cached.items || [];
         teachers = cached.teachers || [];
         groepen = (cached.groepen && !Array.isArray(cached.groepen)) ? cached.groepen : {};
+        if (cached.instellingen) instellingen = cached.instellingen;
         hadCache = true;
         populateFilters();
         populateTeachers();
@@ -429,7 +507,8 @@
       items = data.items;
       teachers = data.teachers || [];
       groepen = (data.groepen && !Array.isArray(data.groepen)) ? data.groepen : {};
-      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
+      if (data.instellingen) { instellingen = data.instellingen; pasInstellingenToe(instellingen); }
+      bewaarCache();
       populateFilters();
       populateTeachers();
       render();
@@ -611,7 +690,7 @@
         localStorage.setItem('kostuum_leerkracht', naam);
         localStorage.setItem('kostuum_groep', groep);
         items = res.items;
-        localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
+        bewaarCache();
         populateFilters();
         render();
         document.getElementById('reserveOverlay').classList.remove('open');
@@ -662,7 +741,7 @@
           <button type="button" class="m-undo" data-rij="${esc(u.rij)}" data-variant="${esc(u.variantId)}" data-naam="${esc(u.itemNaam)}">Ongedaan maken</button>
         </div>
       </li>`).join('') + '</ul>' +
-      '<p class="mine-note">Totaal: ' + totaal + ' stuk' + (totaal === 1 ? '' : 's') + '. Met "Ongedaan maken" haal je een vergissing weer weg en komt het item meteen terug beschikbaar. Breng je iets echt terug? Geef dat door aan de beheerder.</p>';
+      '<p class="mine-note">Totaal: ' + totaal + ' stuk' + (totaal === 1 ? '' : 's') + '. Met "Ongedaan maken" haal je een vergissing weer weg en komt het item meteen terug beschikbaar. Breng je iets echt terug? Geef dat door aan de admin.</p>';
   }
   document.getElementById('mineResult').addEventListener('click', async e => {
     const knop = e.target.closest('.m-undo');
@@ -673,7 +752,7 @@
     const res = await postAction({ action: 'cancelMine', teacher: naam, rij: Number(knop.dataset.rij), variantId: knop.dataset.variant });
     if (res.success) {
       items = res.items;
-      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
+      bewaarCache();
       populateFilters();
       render();
       showToast('Reservatie ongedaan gemaakt.');
@@ -705,7 +784,7 @@
   function setDrawer(open) {
     document.body.classList.toggle('drawer-open', open);
     adminFab.setAttribute('aria-expanded', String(open));
-    adminToggleBtn.textContent = isAdmin ? (open ? 'Beheer sluiten' : 'Beheer openen') : 'Beheerder aanmelden';
+    adminToggleBtn.textContent = isAdmin ? (open ? 'Admin sluiten' : 'Admin openen') : 'Admin';
   }
 
   function showTab(name) {
@@ -716,7 +795,7 @@
   document.querySelectorAll('.drawer-tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
   async function adminLogin() {
-    const pw = prompt('Beheerderswachtwoord:');
+    const pw = prompt('Admin-wachtwoord:');
     if (pw === null) return;
     window.__adminPassword = pw.trim();
     // De eerste opvraging van de reservaties dient meteen als wachtwoordcontrole.
@@ -769,7 +848,7 @@
     const res = await postAction({ action: 'adminReturnAll', vestiging: currentVestiging, password: window.__adminPassword });
     if (res.success) {
       items = res.items;
-      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
+      bewaarCache();
       populateFilters();
       render();
       showToast(res.aantal + ' reservatie(s) in ' + currentVestiging + ' teruggebracht.');
