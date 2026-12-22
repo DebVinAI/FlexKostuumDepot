@@ -45,12 +45,18 @@
 
   /* Bovenaan: banner met links bovenaan de knoppen Admin en Mijn uitleningen */
   .top { position: relative; }
-  .banner { display: none; position: relative; height: clamp(120px, 45vw, var(--banner-h)); overflow: hidden; background: #000; }
-  body.heeft-banner .banner { display: block; }
+  .banner { display: none; overflow: hidden; }
   .banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s ease; }
   .banner img.actief { opacity: 1; }
+  /* Plaats 'bovenaan': een brede strook boven de kop */
+  body.banner-boven .banner { display: block; position: relative; height: clamp(120px, 45vw, var(--banner-h)); background: #000; }
+  /* Plaats 'achtergrond': de foto(s) vast achter de hele pagina, doorzichtig */
+  body.banner-achtergrond .banner { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--banner-op, 0.2); }
+  header, main { position: relative; z-index: 1; }
+  body.banner-achtergrond header { background: transparent; }
+  body.banner-achtergrond .rail { background: var(--bg); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .topbar { position: absolute; top: 14px; left: 14px; z-index: 20; display: flex; gap: 10px; }
-  body:not(.heeft-banner) header { padding-top: 64px; }
+  body:not(.banner-boven) header { padding-top: 64px; }
   #adminBox, #mineBox {
     background: var(--ctrl-bg); border: 1.5px solid var(--ctrl-ink); border-radius: 8px;
     padding: 7px 12px; box-shadow: 3px 4px 0 rgba(0,0,0,0.35);
@@ -385,7 +391,7 @@
 
 <script>
   // ==== CONFIGURATIE ====
-  const API_URL = 'https://script.google.com/macros/s/AKfycbx0WD1ojJ1NGwUtD-0FlG1rfIJ8M3llTe6vFnZt0zX8QEik6-3qZ--0WHHi7RowrDkKGw/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzwYj8YjEqcbRl97y4RBVjDzGyOx8Usjkjj-3JnXXAlBHNLHOIo-8Hsjl6_AshpUx0Yyw/exec';
 
   let items = [];
   let teachers = [];
@@ -410,16 +416,22 @@
     const b = inst.banner || {};
     const hoogte = Number(b.hoogte) || 220;
     root.setProperty('--banner-h', hoogte + 'px');
-    toonBanner((b.fotos || []).filter(u => /^https:\/\//.test(u)), Number(b.wissel) || 6);
+    const zicht = Math.min(100, Math.max(5, Number(b.zichtbaarheid) || 20));
+    root.setProperty('--banner-op', String(zicht / 100));
+    toonBanner((b.fotos || []).filter(u => /^https:\/\//.test(u)), Number(b.wissel) || 6, b.plaats === 'boven' ? 'boven' : 'achtergrond');
   }
-  function toonBanner(fotos, wissel) {
-    const sleutel = fotos.join('|') + '#' + wissel;
+  function zetBannerKlasse(plaats) {
+    document.body.classList.toggle('banner-boven', plaats === 'boven');
+    document.body.classList.toggle('banner-achtergrond', plaats === 'achtergrond');
+  }
+  function toonBanner(fotos, wissel, plaats) {
+    const sleutel = fotos.join('|') + '#' + wissel + '#' + plaats;
     if (sleutel === bannerSleutel) return;          // niets veranderd: de lopende wissel niet onderbreken
     bannerSleutel = sleutel;
     clearInterval(bannerTimer);
     const el = document.getElementById('banner');
     el.innerHTML = '';
-    document.body.classList.toggle('heeft-banner', fotos.length > 0);
+    zetBannerKlasse(fotos.length ? plaats : '');
     if (!fotos.length) return;
     let huidig = 0;
     fotos.forEach((url, i) => {
@@ -431,7 +443,7 @@
       img.addEventListener('error', () => {
         img.remove();
         const over = el.querySelectorAll('img');
-        if (!over.length) document.body.classList.remove('heeft-banner');
+        if (!over.length) zetBannerKlasse('');
         else if (!el.querySelector('img.actief')) over[0].classList.add('actief');
       });
       el.appendChild(img);
