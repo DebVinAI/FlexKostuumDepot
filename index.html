@@ -140,6 +140,11 @@
   .res-row .res-info span { color: var(--ink-soft); font-size: 12.5px; }
   .res-row button, .stock-variant-row button, .stock-item-header button { flex-shrink: 0; padding: 6px 14px; border-radius: 16px; font-size: 12px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; }
   .res-row button:hover, .stock-variant-row button:hover, .stock-item-header button:hover { background: var(--ink); color: #fff; }
+  .sort-bar { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 12.5px; color: var(--ink-soft); }
+  .sort-bar button { padding: 5px 12px; border-radius: 14px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 12px; cursor: pointer; }
+  .sort-bar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .res-head { font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: 0.02em; font-size: 14px; padding: 12px 0 2px; border-bottom: 2px solid var(--ink); }
+  .res-head:first-child { padding-top: 2px; }
   .res-empty { font-size: 13px; color: var(--ink-soft); padding: 6px 0; }
 
   .stock-item { border-bottom: 1px solid var(--line); padding: 12px 0; }
@@ -160,6 +165,12 @@
   .modal h3 { font-family: 'Oswald', sans-serif; text-transform: uppercase; margin-top: 0; }
   .modal label { display: block; font-size: 13px; color: var(--ink-soft); margin: 12px 0 4px; }
   .modal select, .modal input { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 14px; font-family: 'Work Sans', sans-serif; }
+  .modal { max-height: 90vh; overflow-y: auto; }
+  .maat-rij { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .maat-rij:last-child { border-bottom: none; }
+  .maat-rij .m-lbl { margin: 0; font-size: 14px; color: var(--ink); }
+  .maat-rij .m-lbl small { color: var(--ink-soft); font-size: 12px; }
+  .modal .maat-rij input { width: 76px; text-align: center; }
   .modal.wide { max-width: 520px; max-height: 85vh; overflow-y: auto; }
   .mine-list { list-style: none; margin: 14px 0 0; padding: 0; }
   .mine-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -185,6 +196,9 @@
   #printTable { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
   #printTable th, #printTable td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
   #printTable th { font-family: 'Space Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  #printTable .col-vink { width: 44px; text-align: center; }
+  #printTable td.vink { text-align: center; }
+  #printTable .vinkvak { display: inline-block; width: 15px; height: 15px; border: 1.5px solid #000; border-radius: 2px; vertical-align: middle; }
   #printTable tr.new-teacher td { border-top: 2px solid var(--ink); }
 
   @media print {
@@ -254,9 +268,15 @@
   <div class="drawer-body">
     <section class="tab-pane active" data-pane="reservaties">
     <h2>Openstaande reservaties</h2>
-    <p style="font-size:13px;color:var(--ink-soft);margin-top:-4px;">Breng een specifieke reservatie afzonderlijk terug, of druk het overzicht van deze vestiging af.</p>
+    <p style="font-size:13px;color:var(--ink-soft);margin-top:-4px;">Breng een reservatie afzonderlijk terug, druk het overzicht van deze vestiging af, of breng na de show alles in één keer terug.</p>
+    <div class="sort-bar" role="group" aria-label="Sorteren">
+      <span>Sorteer:</span>
+      <button type="button" data-sort="leerkracht">Per leerkracht</button>
+      <button type="button" data-sort="groep">Per groep</button>
+    </div>
     <div id="adminReservationsList"></div>
     <button type="button" class="btn secondary" id="printOverviewBtn" style="margin-top:12px;">Overzicht afdrukken (huidige vestiging)</button>
+    <button type="button" class="btn danger" id="returnAllBtn" style="margin-top:8px;">Alle reservaties terugbrengen</button>
 
     </section>
     <section class="tab-pane" data-pane="voorraad">
@@ -310,7 +330,7 @@
   <h1 id="printTitle">Overzicht openstaande reservaties</h1>
   <p id="printDate"></p>
   <table id="printTable">
-    <thead><tr><th>Leerkracht</th><th>Item</th><th>Maat</th><th>Aantal</th><th>Sinds</th></tr></thead>
+    <thead><tr><th class="col-vink">Klaar</th><th>Leerkracht</th><th>Groep</th><th>Item</th><th>Maat</th><th>Aantal</th><th>Sinds</th></tr></thead>
     <tbody id="printTableBody"></tbody>
   </table>
 </div>
@@ -318,12 +338,13 @@
 <div class="overlay" id="reserveOverlay">
   <div class="modal">
     <h3 id="reserveTitle">Reserveren</h3>
-    <label for="reserveMaat">Maat</label>
-    <select id="reserveMaat"></select>
     <label for="reserveTeacher">Jouw naam</label>
     <select id="reserveTeacher"></select>
-    <label for="reserveAantal">Aantal</label>
-    <input type="number" id="reserveAantal" min="1" value="1">
+    <label for="reserveGroep">Voor welke groep?</label>
+    <select id="reserveGroep"></select>
+    <label>Aantal per maat</label>
+    <div id="reserveMaten"></div>
+    <p class="mine-note" id="reserveTotaal"></p>
     <div class="modal-actions">
       <button class="btn secondary" id="reserveCancel" type="button">Annuleren</button>
       <button class="btn" id="reserveConfirm" type="button">Bevestigen</button>
@@ -347,10 +368,11 @@
 
 <script>
   // ==== CONFIGURATIE ====
-  const API_URL = 'https://script.google.com/macros/s/AKfycbyG8NhlNaT9Ji_vIAg0l16DDYDhW-XILyi9N0Kil1gAUh_eVT1Aj6yKy0omyUfUgzq_bw/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwXrydNPZocVpcaFXdZeCWZF_0izf6vikqumKCoRruodKdIz-ajJiJy7b1qZd6BmswxZg/exec';
 
   let items = [];
   let teachers = [];
+  let groepen = {};   // { Ninove: [...], Denderhoutem: [...] }
   let isAdmin = false;
   let currentItem = null;
   let currentVestiging = localStorage.getItem('kostuum_vestiging') || 'Ninove';
@@ -389,6 +411,7 @@
         const cached = JSON.parse(cachedRaw);
         items = cached.items || [];
         teachers = cached.teachers || [];
+        groepen = (cached.groepen && !Array.isArray(cached.groepen)) ? cached.groepen : {};
         hadCache = true;
         populateFilters();
         populateTeachers();
@@ -405,7 +428,8 @@
       if (!data.success) throw new Error(data.error);
       items = data.items;
       teachers = data.teachers || [];
-      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers }));
+      groepen = (data.groepen && !Array.isArray(data.groepen)) ? data.groepen : {};
+      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
       populateFilters();
       populateTeachers();
       render();
@@ -425,6 +449,17 @@
     filterType.innerHTML = '<option value="">Alle types</option>' + types.map(t => `<option value="${t}">${t}</option>`).join('');
     filterKleur.innerHTML = '<option value="">Alle kleuren</option>' + kleuren.map(k => `<option value="${k}">${k}</option>`).join('');
     filterMaat.innerHTML = '<option value="">Alle maten</option>' + maten.map(m => `<option value="${m}">${m}</option>`).join('');
+  }
+
+  const ANDERE_GROEP = 'Andere (geen specifieke groep)';
+  // Vult de keuzelijst met de groepen van de vestiging waarin je nu reserveert.
+  function vulGroepKeuze() {
+    const select = document.getElementById('reserveGroep');
+    const lijst = Array.isArray(groepen[currentVestiging]) ? groepen[currentVestiging] : [];
+    select.innerHTML = '<option value="">Kies een groep…</option>' +
+      lijst.concat([ANDERE_GROEP]).map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+    const laatste = localStorage.getItem('kostuum_groep');
+    select.value = (laatste && (lijst.includes(laatste) || laatste === ANDERE_GROEP)) ? laatste : '';
   }
 
   function populateTeachers() {
@@ -488,7 +523,6 @@
           <button class="btn" ${uitverkocht ? 'disabled' : ''} onclick="openReserve('${i.ID}')">
             ${uitverkocht ? 'Volledig gereserveerd (' + currentVestiging + ')' : 'Reserveren'}
           </button>
-          ${isAdmin ? `<button class="btn danger" style="margin-top:8px;" onclick="adminReset('${i.ID}')">Volledig terug openzetten (${currentVestiging})</button>` : ''}
         </div>
       `;
     }).join('');
@@ -506,30 +540,43 @@
     const veld = beschikbaarVeld();
     document.getElementById('reserveTitle').textContent = 'Reserveren — ' + currentItem.Naam + ' (' + currentVestiging + ')';
 
-    const maatSelect = document.getElementById('reserveMaat');
+    // Alle maten met voorraad, elk met een eigen aantalvakje. Zit er maar één maat in, dan staat het aantal meteen op 1.
     const beschikbareVarianten = currentItem.Varianten.filter(v => v[veld] > 0);
-    maatSelect.innerHTML = beschikbareVarianten.map(v =>
-      `<option value="${v.VariantID}" data-max="${v[veld]}">${v.Maat || 'Eenheidsmaat'} (${v[veld]} beschikbaar)</option>`
-    ).join('');
-    maatSelect.onchange = () => {
-      const optie = maatSelect.selectedOptions[0];
-      document.getElementById('reserveAantal').max = optie ? optie.dataset.max : 1;
-      document.getElementById('reserveAantal').value = 1;
-    };
-    maatSelect.onchange();
+    const standaard = beschikbareVarianten.length === 1 ? 1 : 0;
+    document.getElementById('reserveMaten').innerHTML = beschikbareVarianten.map((v, n) => `
+      <div class="maat-rij">
+        <label class="m-lbl" for="rm_${n}">${esc(v.Maat || 'Eenheidsmaat')} <small>(${v[veld]} beschikbaar)</small></label>
+        <input type="number" id="rm_${n}" data-variant="${esc(v.VariantID)}" min="0" max="${v[veld]}" step="1" value="${standaard}">
+      </div>`).join('');
+    document.querySelectorAll('#reserveMaten input').forEach(inp => inp.addEventListener('input', updateReserveTotaal));
+    updateReserveTotaal();
+    vulGroepKeuze();
 
     document.getElementById('reserveOverlay').classList.add('open');
+  }
+  function leesReserveLijnen() {
+    return [...document.querySelectorAll('#reserveMaten input')]
+      .map(inp => ({ variantId: inp.dataset.variant, aantal: Number(inp.value) || 0, max: Number(inp.max) }))
+      .filter(l => l.aantal !== 0);
+  }
+  function updateReserveTotaal() {
+    const totaal = leesReserveLijnen().reduce((som, l) => som + l.aantal, 0);
+    document.getElementById('reserveTotaal').textContent = totaal > 0 ? 'Totaal: ' + totaal + ' stuk' + (totaal === 1 ? '' : 's') : 'Vul bij minstens één maat een aantal in.';
   }
   document.getElementById('reserveCancel').addEventListener('click', () => {
     document.getElementById('reserveOverlay').classList.remove('open');
   });
   document.getElementById('reserveConfirm').addEventListener('click', async () => {
     const naam = document.getElementById('reserveTeacher').value;
-    const aantal = Number(document.getElementById('reserveAantal').value);
-    const variantId = document.getElementById('reserveMaat').value;
-    if (!variantId) { showToast('Geen maat beschikbaar om te reserveren.', true); return; }
+    const lijnen = leesReserveLijnen();
+    const groep = document.getElementById('reserveGroep').value;
     if (!naam) { showToast('Kies je naam.', true); return; }
-    if (!aantal || aantal < 1) { showToast('Vul een geldig aantal in.', true); return; }
+    if (!groep) { showToast('Kies voor welke groep je reserveert.', true); return; }
+    if (lijnen.length === 0) { showToast('Vul bij minstens één maat een aantal in.', true); return; }
+    if (lijnen.some(l => l.aantal < 0 || !Number.isInteger(l.aantal) || l.aantal > l.max)) {
+      showToast('Controleer de aantallen: hele getallen, niet meer dan beschikbaar.', true); return;
+    }
+    const totaal = lijnen.reduce((som, l) => som + l.aantal, 0);
 
     const knop = document.getElementById('reserveConfirm');
     const oorspronkelijkeTekst = knop.textContent;
@@ -537,15 +584,16 @@
     knop.textContent = 'Bezig…';
 
     try {
-      const res = await postAction({ action: 'reserve', variantId, vestiging: currentVestiging, naam, aantal });
+      const res = await postAction({ action: 'reserveMulti', vestiging: currentVestiging, naam, groep, lijnen: lijnen.map(l => ({ variantId: l.variantId, aantal: l.aantal })) });
       if (res.success) {
         localStorage.setItem('kostuum_leerkracht', naam);
+        localStorage.setItem('kostuum_groep', groep);
         items = res.items;
-        localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers }));
+        localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
         populateFilters();
         render();
         document.getElementById('reserveOverlay').classList.remove('open');
-        showToast('Gereserveerd voor ' + naam + ' (' + currentVestiging + ').');
+        showToast('Gereserveerd voor ' + naam + ' (' + currentVestiging + '): ' + totaal + ' stuk' + (totaal === 1 ? '' : 's') + '.');
       } else {
         showToast(res.error, true);
       }
@@ -585,7 +633,7 @@
       <li>
         <div>
           <div class="m-naam">${esc(u.itemNaam)}</div>
-          <div class="m-sub">${esc(u.itemId)}${u.maat ? ' · maat ' + esc(u.maat) : ''} · ${esc(u.vestiging)} · sinds ${esc(u.datum)}</div>
+          <div class="m-sub">${esc(u.itemId)}${u.maat ? ' · maat ' + esc(u.maat) : ''} · ${esc(u.vestiging)}${u.groep ? ' · groep ' + esc(u.groep) : ''}</div>
         </div>
         <div class="m-rechts">
           <div class="m-aantal">${esc(u.aantal)} stuk${Number(u.aantal) === 1 ? '' : 's'}</div>
@@ -603,7 +651,7 @@
     const res = await postAction({ action: 'cancelMine', teacher: naam, rij: Number(knop.dataset.rij), variantId: knop.dataset.variant });
     if (res.success) {
       items = res.items;
-      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers }));
+      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
       populateFilters();
       render();
       showToast('Reservatie ongedaan gemaakt.');
@@ -687,34 +735,85 @@
   document.getElementById('stockSearch').addEventListener('input', renderStockManageList);
 
   // ==== BEHEERDER: reservaties ====
-  async function adminReset(itemId) {
-    if (!confirm('Dit item volledig terug openzetten in ' + currentVestiging + ' (alle reservaties van dit item in deze vestiging wissen)?')) return;
-    const res = await postAction({ action: 'adminReset', itemId, vestiging: currentVestiging, password: window.__adminPassword });
+  function zetReturnAllKnop(aantal) {
+    const knop = document.getElementById('returnAllBtn');
+    knop.textContent = 'Alle reservaties in ' + currentVestiging + ' terugbrengen' + (aantal ? ' (' + aantal + ')' : '');
+    knop.disabled = !aantal;
+  }
+  document.getElementById('returnAllBtn').addEventListener('click', async () => {
+    if (!confirm('Alle openstaande reservaties in ' + currentVestiging + ' terugbrengen? Alles komt meteen weer beschikbaar. Dit kan niet ongedaan gemaakt worden.')) return;
+    const knop = document.getElementById('returnAllBtn');
+    knop.disabled = true;
+    const res = await postAction({ action: 'adminReturnAll', vestiging: currentVestiging, password: window.__adminPassword });
     if (res.success) {
       items = res.items;
+      localStorage.setItem('kostuum_items_cache', JSON.stringify({ items, teachers, groepen }));
+      populateFilters();
       render();
-      loadAdminReservations();
-      showToast('Item terug volledig beschikbaar in ' + currentVestiging + '.');
+      showToast(res.aantal + ' reservatie(s) in ' + currentVestiging + ' teruggebracht.');
     } else {
       showToast(res.error, true);
     }
+    loadAdminReservations();
+  });
+
+  // ---- sorteren per leerkracht of per groep (geldt voor het paneel én het afdrukoverzicht) ----
+  let adminSort = localStorage.getItem('kostuum_admin_sort') === 'groep' ? 'groep' : 'leerkracht';
+  let laatsteReservaties = [];
+  const GEEN_GROEP = '(geen groep)';
+  const vergelijk = (x, y) => String(x || '').localeCompare(String(y || ''), 'nl', { numeric: true, sensitivity: 'base' });
+  function vergelijkGroep(a, b) {
+    if (!a.groep && b.groep) return 1;   // reservaties zonder groep komen onderaan
+    if (a.groep && !b.groep) return -1;
+    return vergelijk(a.groep, b.groep);
+  }
+  function sorteerReservaties(lijst) {
+    return [...lijst].sort((a, b) => adminSort === 'groep'
+      ? (vergelijkGroep(a, b) || vergelijk(a.leerkracht, b.leerkracht) || vergelijk(a.item, b.item))
+      : (vergelijk(a.leerkracht, b.leerkracht) || vergelijkGroep(a, b) || vergelijk(a.item, b.item)));
+  }
+  function updateSorteerKnoppen() {
+    document.querySelectorAll('.sort-bar button').forEach(b => b.classList.toggle('active', b.dataset.sort === adminSort));
+  }
+  document.querySelectorAll('.sort-bar button').forEach(b => b.addEventListener('click', () => {
+    adminSort = b.dataset.sort;
+    localStorage.setItem('kostuum_admin_sort', adminSort);
+    updateSorteerKnoppen();
+    renderAdminReservations();
+  }));
+  updateSorteerKnoppen();
+
+  function renderAdminReservations() {
+    const container = document.getElementById('adminReservationsList');
+    if (laatsteReservaties.length === 0) { container.innerHTML = '<p class="res-empty">Geen openstaande reservaties in ' + currentVestiging + '.</p>'; return; }
+    const lijst = sorteerReservaties(laatsteReservaties.map(r => ({
+      rij: r.rij, leerkracht: r.leerkracht, groep: r.groep || '', item: r.itemNaam, maat: r.maat, aantal: r.aantal, datum: r.datum
+    })));
+    let vorige = null;
+    container.innerHTML = lijst.map(r => {
+      const kop = adminSort === 'groep' ? (r.groep || GEEN_GROEP) : r.leerkracht;
+      const andere = adminSort === 'groep' ? r.leerkracht : (r.groep ? 'groep ' + r.groep : GEEN_GROEP);
+      const head = kop !== vorige ? `<div class="res-head">${esc(kop)}</div>` : '';
+      vorige = kop;
+      return head + `
+        <div class="res-row">
+          <div class="res-info">
+            <strong>${esc(r.aantal)}× ${esc(r.item)}${r.maat ? ' (maat ' + esc(r.maat) + ')' : ''}</strong>
+            <span>${esc(andere)} — sinds ${esc(r.datum)}</span>
+          </div>
+          <button type="button" onclick="returnOneReservation(${Number(r.rij)})">Terugbrengen</button>
+        </div>`;
+    }).join('');
   }
 
   async function loadAdminReservations() {
     const container = document.getElementById('adminReservationsList');
     container.innerHTML = '<p class="res-empty">Bezig met laden…</p>';
     const res = await postAction({ action: 'adminActiveReservations', vestiging: currentVestiging, password: window.__adminPassword });
-    if (!res.success) { container.innerHTML = `<p class="res-empty">${res.error}</p>`; return res; }
-    if (res.reservations.length === 0) { container.innerHTML = '<p class="res-empty">Geen openstaande reservaties in ' + currentVestiging + '.</p>'; return res; }
-    container.innerHTML = res.reservations.map(r => `
-      <div class="res-row">
-        <div class="res-info">
-          <strong>${r.leerkracht}</strong>
-          <span>${r.aantal}× ${r.itemNaam}${r.maat ? ' (maat ' + r.maat + ')' : ''} — sinds ${r.datum}</span>
-        </div>
-        <button type="button" onclick="returnOneReservation(${r.rij})">Terugbrengen</button>
-      </div>
-    `).join('');
+    zetReturnAllKnop(res.success ? res.reservations.length : 0);
+    if (!res.success) { container.innerHTML = `<p class="res-empty">${esc(res.error)}</p>`; return res; }
+    laatsteReservaties = res.reservations;
+    renderAdminReservations();
     return res;
   }
 
@@ -894,22 +993,31 @@
     if (res.overview.length === 0) { showToast('Geen openstaande reservaties in ' + currentVestiging + '.', true); return; }
 
     document.getElementById('printTitle').textContent = 'Overzicht openstaande reservaties — ' + currentVestiging;
-    document.getElementById('printDate').textContent = 'Afgedrukt op ' + new Date().toLocaleDateString('nl-BE');
+    document.getElementById('printDate').textContent = 'Afgedrukt op ' + new Date().toLocaleDateString('nl-BE') + ' · gesorteerd per ' + (adminSort === 'groep' ? 'groep' : 'leerkracht');
 
-    let lastLeerkracht = null;
-    const rowsHtml = res.overview.map(r => {
-      const nieuweGroep = r.Leerkracht !== lastLeerkracht;
-      lastLeerkracht = r.Leerkracht;
+    const perGroep = adminSort === 'groep';
+    document.querySelector('#printTable thead').innerHTML = '<tr><th class="col-vink">Klaar</th><th>' + (perGroep ? 'Groep' : 'Leerkracht') + '</th><th>' + (perGroep ? 'Leerkracht' : 'Groep') + '</th><th>Item</th><th>Maat</th><th>Aantal</th><th>Sinds</th></tr>';
+    const lijst = sorteerReservaties(res.overview.map(r => ({
+      leerkracht: r.Leerkracht, groep: r.Groep || '', item: r.Item, maat: r.Maat, aantal: r.Aantal, datum: r.Datum
+    })));
+    let vorigeKop = null, vorigeTweede = null;
+    document.getElementById('printTableBody').innerHTML = lijst.map(r => {
+      const kop = perGroep ? (r.groep || GEEN_GROEP) : r.leerkracht;
+      const tweede = perGroep ? r.leerkracht : (r.groep || GEEN_GROEP);
+      const nieuweKop = kop !== vorigeKop;
+      const toonTweede = nieuweKop || tweede !== vorigeTweede;
+      vorigeKop = kop; vorigeTweede = tweede;
       return `
-        <tr class="${nieuweGroep ? 'new-teacher' : ''}">
-          <td>${nieuweGroep ? r.Leerkracht : ''}</td>
-          <td>${r.Item}</td>
-          <td>${r.Maat}</td>
-          <td>${r.Aantal}</td>
-          <td>${r.Datum}</td>
+        <tr class="${nieuweKop ? 'new-teacher' : ''}">
+          <td class="vink"><span class="vinkvak"></span></td>
+          <td>${nieuweKop ? esc(kop) : ''}</td>
+          <td>${toonTweede ? esc(tweede) : ''}</td>
+          <td>${esc(r.item)}</td>
+          <td>${esc(r.maat)}</td>
+          <td>${esc(r.aantal)}</td>
+          <td>${esc(r.datum)}</td>
         </tr>`;
     }).join('');
-    document.getElementById('printTableBody').innerHTML = rowsHtml;
 
     document.body.classList.add('printing');
     window.print();
