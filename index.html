@@ -368,7 +368,7 @@
 
 <script>
   // ==== CONFIGURATIE ====
-  const API_URL = 'https://script.google.com/macros/s/AKfycbwXrydNPZocVpcaFXdZeCWZF_0izf6vikqumKCoRruodKdIz-ajJiJy7b1qZd6BmswxZg/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzExVRfCGQM2Rzh-XuUGGRF_4fTs8MBiUTqOv67PTUNEWBDQsofFS0NxSOodE25rN_7EA/exec';
 
   let items = [];
   let teachers = [];
@@ -442,13 +442,35 @@
     }
   }
 
+  // ==== MATEN ====
+  // De Sheet is de bron: maten worden daar netjes bijgehouden (menu Kostuumdepot > Maten en ID's opschonen).
+  const LETTERMATEN = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+  function maatTekst(m) { return String(m == null ? '' : m).trim(); }
+  function maatLabel(m) { return maatTekst(m) || 'Eenheidsmaat'; }
+  // Volgorde in de keuzelijst: letters (XS, S, M...), dan jaren, dan cijfermaten, dan de rest, Eenheidsmaat laatst.
+  function maatSleutel(label) {
+    if (label === 'Eenheidsmaat') return [4, 0, ''];
+    const delen = label.split(/[\/-]/);
+    const li = LETTERMATEN.indexOf(delen[0]);
+    if (/^(XXS|XS|S|M|L|XL|XXL|XXXL)([\/-](XXS|XS|S|M|L|XL|XXL|XXXL))?$/.test(label)) return [0, li * 10 + (delen[1] ? 5 : 0), label];
+    const j = label.match(/^(\d+)(?:-(\d+))? jaar$/);
+    if (j) return [1, Number(j[1]) * 100 + Number(j[2] || 0), label];
+    const n = label.match(/^(\d+)(?:-(\d+))?$/);
+    if (n) return [2, Number(n[1]) * 1000 + Number(n[2] || 0), label];
+    return [3, 0, label];
+  }
+  function vergelijkMaat(a, b) {
+    const x = maatSleutel(a), y = maatSleutel(b);
+    return (x[0] - y[0]) || (x[1] - y[1]) || x[2].localeCompare(y[2], 'nl', { numeric: true });
+  }
+
   function populateFilters() {
     const types = [...new Set(items.map(i => i.Type).filter(Boolean))].sort();
     const kleuren = [...new Set(items.map(i => i.Kleur).filter(Boolean))].sort();
-    const maten = [...new Set(items.flatMap(i => i.Varianten.map(v => v.Maat)).filter(Boolean))].sort();
+    const maten = [...new Set(items.flatMap(i => i.Varianten.map(v => maatLabel(v.Maat))))].sort(vergelijkMaat);
     filterType.innerHTML = '<option value="">Alle types</option>' + types.map(t => `<option value="${t}">${t}</option>`).join('');
     filterKleur.innerHTML = '<option value="">Alle kleuren</option>' + kleuren.map(k => `<option value="${k}">${k}</option>`).join('');
-    filterMaat.innerHTML = '<option value="">Alle maten</option>' + maten.map(m => `<option value="${m}">${m}</option>`).join('');
+    filterMaat.innerHTML = '<option value="">Alle maten</option>' + maten.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
   }
 
   const ANDERE_GROEP = 'Andere (geen specifieke groep)';
@@ -485,7 +507,7 @@
       if (kledingsoortVal && i.Kledingsoort !== kledingsoortVal) return false;
       if (typeVal && i.Type !== typeVal) return false;
       if (kleurVal && i.Kleur !== kleurVal) return false;
-      if (maatVal && !i.Varianten.some(v => v.Maat === maatVal)) return false;
+      if (maatVal && !i.Varianten.some(v => maatLabel(v.Maat) === maatVal)) return false;
       return true;
     });
 
@@ -508,8 +530,8 @@
         const beschikbaar = v[veld];
         const op = beschikbaar <= 0;
         const laag = !op && v.TotaalAantal > 0 && beschikbaar / v.TotaalAantal <= 0.2;
-        const label = v.Maat || 'Eenheidsmaat';
-        return `<span class="${op ? 'op' : ''} ${laag ? 'laag' : ''}">${label}: ${beschikbaar}/${v.TotaalAantal}</span>`;
+        const label = maatLabel(v.Maat);
+        return `<span class="${op ? 'op' : ''} ${laag ? 'laag' : ''}">${esc(label)}: ${beschikbaar}/${v.TotaalAantal}</span>`;
       }).join('');
 
       return `
@@ -545,7 +567,7 @@
     const standaard = beschikbareVarianten.length === 1 ? 1 : 0;
     document.getElementById('reserveMaten').innerHTML = beschikbareVarianten.map((v, n) => `
       <div class="maat-rij">
-        <label class="m-lbl" for="rm_${n}">${esc(v.Maat || 'Eenheidsmaat')} <small>(${v[veld]} beschikbaar)</small></label>
+        <label class="m-lbl" for="rm_${n}">${esc(maatLabel(v.Maat))} <small>(${v[veld]} beschikbaar)</small></label>
         <input type="number" id="rm_${n}" data-variant="${esc(v.VariantID)}" min="0" max="${v[veld]}" step="1" value="${standaard}">
       </div>`).join('');
     document.querySelectorAll('#reserveMaten input').forEach(inp => inp.addEventListener('input', updateReserveTotaal));
@@ -633,7 +655,7 @@
       <li>
         <div>
           <div class="m-naam">${esc(u.itemNaam)}</div>
-          <div class="m-sub">${esc(u.itemId)}${u.maat ? ' · maat ' + esc(u.maat) : ''} · ${esc(u.vestiging)}${u.groep ? ' · groep ' + esc(u.groep) : ''}</div>
+          <div class="m-sub">${esc(u.itemId)}${maatTekst(u.maat) ? ' · maat ' + esc(maatTekst(u.maat)) : ''} · ${esc(u.vestiging)}${u.groep ? ' · groep ' + esc(u.groep) : ''}</div>
         </div>
         <div class="m-rechts">
           <div class="m-aantal">${esc(u.aantal)} stuk${Number(u.aantal) === 1 ? '' : 's'}</div>
@@ -787,7 +809,7 @@
     const container = document.getElementById('adminReservationsList');
     if (laatsteReservaties.length === 0) { container.innerHTML = '<p class="res-empty">Geen openstaande reservaties in ' + currentVestiging + '.</p>'; return; }
     const lijst = sorteerReservaties(laatsteReservaties.map(r => ({
-      rij: r.rij, leerkracht: r.leerkracht, groep: r.groep || '', item: r.itemNaam, maat: r.maat, aantal: r.aantal, datum: r.datum
+      rij: r.rij, leerkracht: r.leerkracht, groep: r.groep || '', item: r.itemNaam, maat: maatTekst(r.maat), aantal: r.aantal, datum: r.datum
     })));
     let vorige = null;
     container.innerHTML = lijst.map(r => {
@@ -847,11 +869,11 @@
         </div>
         ${i.Varianten.map(v => `
           <div class="stock-variant-row">
-            <span class="variant-label">${v.Maat || 'Eenheidsmaat'} — totaal ${v.TotaalAantal}</span>
+            <span class="variant-label">${esc(maatLabel(v.Maat))} — totaal ${v.TotaalAantal}</span>
             <input type="number" min="1" placeholder="aantal" id="wijzig-${v.VariantID}">
             <button type="button" onclick="adjustStock('${v.VariantID}', 1)">Verhogen</button>
             <button type="button" class="btn-mini-danger" onclick="adjustStock('${v.VariantID}', -1)">Verminderen</button>
-            <button type="button" class="btn-mini-danger" onclick="deleteVariant('${v.VariantID}', '${(v.Maat || 'deze maat').replace(/'/g, "\\'")}')">Verwijder deze maat</button>
+            <button type="button" class="btn-mini-danger" onclick="deleteVariant('${v.VariantID}', '${String(v.Maat || 'deze maat').replace(/'/g, "\\'")}')">Verwijder deze maat</button>
           </div>
         `).join('')}
       </div>
@@ -998,7 +1020,7 @@
     const perGroep = adminSort === 'groep';
     document.querySelector('#printTable thead').innerHTML = '<tr><th class="col-vink">Klaar</th><th>' + (perGroep ? 'Groep' : 'Leerkracht') + '</th><th>' + (perGroep ? 'Leerkracht' : 'Groep') + '</th><th>Item</th><th>Maat</th><th>Aantal</th><th>Sinds</th></tr>';
     const lijst = sorteerReservaties(res.overview.map(r => ({
-      leerkracht: r.Leerkracht, groep: r.Groep || '', item: r.Item, maat: r.Maat, aantal: r.Aantal, datum: r.Datum
+      leerkracht: r.Leerkracht, groep: r.Groep || '', item: r.Item, maat: maatTekst(r.Maat), aantal: r.Aantal, datum: r.Datum
     })));
     let vorigeKop = null, vorigeTweede = null;
     document.getElementById('printTableBody').innerHTML = lijst.map(r => {
