@@ -74,7 +74,7 @@
     flex: 0 1 260px; padding: 14px 10px; border: 2.5px solid var(--accent); border-radius: 40px;
     background: transparent; color: var(--fg); cursor: pointer; opacity: 0.75;
   }
-  .vestiging-bar button.active { background: var(--accent); color: var(--accent-tekst); opacity: 1; box-shadow: 0 0 0 4px rgba(255,255,255,0.18), 0 6px 18px rgba(0,0,0,0.45); }
+  .vestiging-bar button.active { background: var(--accent); color: var(--accent-tekst); opacity: 1; }
   @media (max-width: 599px) { .vestiging-bar { gap: 10px; } .vestiging-bar button { font-size: 16px; padding: 10px 6px; } }
 
   /* Filter rail */
@@ -97,7 +97,9 @@
   .tag .noimg { width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px dashed var(--tag-soft); margin: 6px 0 10px; color: var(--tag-soft); font-size: 12px; background: var(--tag-line); }
   .tag h3 { font-family: 'Oswald', sans-serif; font-size: 18px; text-transform: uppercase; letter-spacing: 0.01em; margin: 0 0 4px; }
   .meta { font-size: 12.5px; color: var(--tag-soft); margin-bottom: 8px; }
-  .meta span:not(:last-child)::after { content: ' · '; }
+  .meta > div > span:not(:last-child)::after { content: ' · '; }
+  .meta > div { line-height: 1.5; }
+  .nb { white-space: nowrap; }
   .desc { font-size: 13px; color: var(--tag-soft); margin-bottom: 10px; min-height: 18px; }
 
   .maten-lijst { list-style: none; padding: 0; margin: 0 0 12px; font-family: 'Space Mono', monospace; font-size: 12px; flex: 1 1 auto; }
@@ -177,9 +179,12 @@
   .stock-item-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
   .stock-item-header strong { font-size: 14px; }
   .stock-item-header .mini-meta { font-size: 12px; color: var(--ink-soft); }
-  .stock-variant-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; padding: 5px 0; }
-  .stock-variant-row .variant-label { min-width: 130px; }
-  .stock-variant-row input[type="number"] { width: 70px; padding: 5px 7px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 13px; }
+  .stock-variant-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 13px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .stock-variant-row .variant-label { grid-column: 1 / 3; align-self: center; }
+  .stock-variant-row button, .stock-item-header button { width: 100%; height: 34px; padding: 0 4px !important; }
+  .stock-item-header { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 8px !important; }
+  .stock-item-header > div { grid-column: 1 / 3; }
+  .stock-variant-row input[type="number"] { width: 100%; height: 34px; padding: 5px 7px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 13px; }
   .btn-mini-danger { border-color: var(--danger) !important; color: var(--danger) !important; }
   .btn-mini-danger:hover { background: var(--danger) !important; color: #fff !important; }
 
@@ -244,8 +249,8 @@
 <div class="top">
   <div class="banner" id="banner" aria-hidden="true"></div>
   <div class="topbar">
-    <button type="button" class="actie" data-paneel="toevoegen" aria-expanded="false" title="Item of maat toevoegen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Toevoegen</span></button>
     <button type="button" class="actie" data-paneel="overzicht" aria-expanded="false" title="Wie heeft wat uitgeleend?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><span>Overzicht</span></button>
+    <button type="button" class="actie" data-paneel="toevoegen" aria-expanded="false" title="Item of maat toevoegen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Toevoegen</span></button>
     <button type="button" class="actie" data-paneel="voorraad" aria-expanded="false" title="Voorraad aanpassen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/></svg><span>Voorraad</span></button>
   </div>
 </div>
@@ -264,7 +269,7 @@
   </div>
   <div class="filters">
   <select id="filterCategorie">
-    <option value="">Kind, tiener & volwassene</option>
+    <option value="">Alle leeftijden</option>
     <option value="Kind">Kind</option>
     <option value="Tiener">Tiener</option>
     <option value="Volwassene">Volwassene</option>
@@ -560,9 +565,21 @@
   function opNaam(lijst) { return [...lijst].sort((a, b) => abc(a.Naam, b.Naam) || abc(a.ID, b.ID)); }
   function leerkrachtenAbc() { return [...new Set(teachers.map(t => String(t).trim()).filter(Boolean))].sort(abc); }
 
+  // Volgorde van de kleurenfilter: de regenboog, dan wit tot zwart, dan metallic en prints.
+  // Een nieuwe kleur? Zet ze hier op de juiste plaats (kleine letters). Anders komt ze achteraan.
+  const KLEURENSCHAAL = ['bordeaux', 'rood', 'oranje', 'geel', 'groen', 'lichtblauw', 'blauw', 'donkerblauw', 'paars', 'roze', 'lichtroze',
+    'wit', 'ecru', 'crème', 'beige', 'bruin', 'grijs', 'zwart', 'zwart/wit', 'goud', 'zilver', 'iridescent', 'print', 'multi', 'onbekend'];
+  function kleurPlaats(k) {
+    const t = String(k || '').trim().toLowerCase();
+    let i = KLEURENSCHAAL.indexOf(t);
+    if (i === -1) i = KLEURENSCHAAL.indexOf(t.split(/[\s(]/)[0]);   // "Print (gevlekt)" hoort bij print
+    return i === -1 ? KLEURENSCHAAL.length : i;
+  }
+  function opKleur(a, b) { return kleurPlaats(a) - kleurPlaats(b) || abc(a, b); }
+
   function populateFilters() {
     const types = [...new Set(items.map(i => i.Type).filter(Boolean))].sort(abc);
-    const kleuren = [...new Set(items.map(i => i.Kleur).filter(Boolean))].sort(abc);
+    const kleuren = [...new Set(items.map(i => i.Kleur).filter(Boolean))].sort(opKleur);
     const maten = [...new Set(items.flatMap(i => i.Varianten.map(v => maatLabel(v.Maat))))].sort(vergelijkMaat);
     filterType.innerHTML = '<option value="">Alle types</option>' + types.map(t => `<option value="${t}">${t}</option>`).join('');
     filterKleur.innerHTML = '<option value="">Alle kleuren</option>' + kleuren.map(k => `<option value="${k}">${k}</option>`).join('');
@@ -645,9 +662,12 @@
         <div class="tag">
           <div class="tag-id">${i.ID}</div>
           ${imgHtml}
-          <h3>${i.Naam}</h3>
-          <div class="meta"><span>${i.Categorie || '—'}</span><span>${i.Kledingsoort || '—'}</span><span>${i.Type || '—'}</span><span>${i.Kleur || '—'}</span></div>
-          ${i.Beschrijving ? `<div class="desc">${i.Beschrijving}</div>` : ''}
+          <h3>${heel(hoofdletter(i.Naam))}</h3>
+          <div class="meta">
+            <div><span>${heel(hoofdletter(i.Categorie || '—'))}</span><span>${heel(hoofdletter(i.Kledingsoort || '—'))}</span></div>
+            <div><span>${heel(hoofdletter(i.Type || '—'))}</span><span>${heel(hoofdletter(i.Kleur || '—'))}</span></div>
+          </div>
+          ${i.Beschrijving ? `<div class="desc">${heel(hoofdletter(i.Beschrijving))}</div>` : ''}
           <ul class="maten-lijst">${matenHtml}</ul>
           ${status}
           <button class="btn" ${(totaal <= 0 || vol) ? 'disabled' : ''} onclick="openReserve('${i.ID}')">
@@ -768,6 +788,15 @@
   });
 
   // ==== HULPFUNCTIES VOOR TEKST ====
+  // Eerste letter altijd een hoofdletter.
+  function hoofdletter(t) {
+    const s = String(t || '').trim();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  // Woorden met een streepje (T-shirt) niet over twee lijnen breken.
+  function heel(t) {
+    return String(t).replace(/[^\s<>]+-[^\s<>]+/g, w => '<span class="nb">' + w + '</span>');
+  }
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   }
@@ -779,7 +808,7 @@
       .map(m => maatTekst(m.maat) + ': ' + m.aantal).join(', ');
   }
   // ==== ZIJPANEEL: overzicht, toevoegen, voorraad ====
-  const PANEEL_TITELS = { overzicht: 'Wie heeft wat?', toevoegen: 'Toevoegen', voorraad: 'Voorraad' };
+  const PANEEL_TITELS = { overzicht: 'Overzicht uitgeleende kleding', toevoegen: 'Toevoegen', voorraad: 'Voorraad' };
   let openPaneel = '';
 
   function zetPaneel(naam) {
@@ -865,20 +894,22 @@
             <span>${esc(andere)} · ${esc(r.vestiging)} · sinds ${esc(r.datum)}</span>
           </div>
           <div class="res-knoppen">
-            <button type="button" data-actie="terug" data-rij="${Number(r.rij)}">Terugbrengen</button>
             <button type="button" data-actie="wis" data-rij="${Number(r.rij)}">Ongedaan maken</button>
           </div>
         </div>`;
     }).join('') + `<p class="res-empty">Totaal: ${lijst.length} uitlening(en), ${stukTekst(stuks)}.</p>`;
   }
 
+  // Vestigingen waar (binnen de keuze) nog iets uitgeleend is.
+  function terugTeBrengen() {
+    return ['Ninove', 'Denderhoutem'].filter(v => (!ovVestiging.value || ovVestiging.value === v) && laatsteReservaties.some(r => r.vestiging === v));
+  }
   function zetReturnAllKnop() {
     const knop = document.getElementById('returnAllBtn');
-    const v = ovVestiging.value;
-    const aantal = laatsteReservaties.filter(r => r.vestiging === v).length;
-    knop.textContent = v ? 'Alles terugbrengen in ' + v + (aantal ? ' (' + aantal + ')' : '') : 'Alles terugbrengen: kies eerst een vestiging';
-    knop.disabled = !v || !aantal || !!ovLeerkracht.value;
-    if (v && ovLeerkracht.value) knop.textContent = 'Alles terugbrengen: kies "Alle leerkrachten"';
+    const aantal = laatsteReservaties.filter(r => !ovVestiging.value || r.vestiging === ovVestiging.value).length;
+    if (ovLeerkracht.value) knop.textContent = 'Alles terugbrengen: kies "Alle leerkrachten"';
+    else knop.textContent = 'Alles terugbrengen' + (ovVestiging.value ? ' in ' + ovVestiging.value : ' (beide vestigingen)') + (aantal ? ' (' + aantal + ')' : '');
+    knop.disabled = !aantal || !!ovLeerkracht.value;
   }
 
   // Haalt de actuele lijst op. Geeft false terug als dat niet lukt.
@@ -924,21 +955,24 @@
     const r = laatsteReservaties.find(x => Number(x.rij) === Number(knop.dataset.rij));
     if (!r) return;
     const wie = '"' + r.itemNaam + '" (' + r.leerkracht + ', ' + r.vestiging + ')';
-    const terug = knop.dataset.actie === 'terug';
-    if (!confirm(terug ? wie + ' is teruggebracht?' : 'Vergissing? De reservatie van ' + wie + ' ongedaan maken?')) return;
+    if (!confirm('Vergissing? De reservatie van ' + wie + ' ongedaan maken?')) return;
     knop.disabled = true;
-    const res = await postAction(terug
-      ? { action: 'adminReturnOne', rij: r.rij, variantId: r.variantId }
-      : { action: 'cancelMine', teacher: r.leerkracht, rij: r.rij, variantId: r.variantId });
-    verwerkResultaat(res, terug ? 'Teruggebracht.' : 'Reservatie ongedaan gemaakt.');
+    const res = await postAction({ action: 'cancelMine', teacher: r.leerkracht, rij: r.rij, variantId: r.variantId });
+    verwerkResultaat(res, 'Reservatie ongedaan gemaakt.');
   });
 
   document.getElementById('returnAllBtn').addEventListener('click', async () => {
-    const v = ovVestiging.value;
-    if (!confirm('Alle openstaande reservaties in ' + v + ' terugbrengen? Dit geldt voor alle leerkrachten en kan niet ongedaan gemaakt worden.')) return;
+    const waar = terugTeBrengen();
+    if (!waar.length) return;
+    if (!confirm('Alle uitgeleende kleding in ' + waar.join(' en ') + ' terugbrengen? Dit geldt voor alle leerkrachten en kan niet ongedaan gemaakt worden.')) return;
     document.getElementById('returnAllBtn').disabled = true;
-    const res = await postAction({ action: 'adminReturnAll', vestiging: v });
-    verwerkResultaat(res, res.success ? res.aantal + ' uitlening(en) in ' + v + ' teruggebracht.' : '');
+    let res, aantal = 0;
+    for (const v of waar) {
+      res = await postAction({ action: 'adminReturnAll', vestiging: v });
+      if (!res.success) break;
+      aantal += res.aantal;
+    }
+    verwerkResultaat(res, aantal + ' uitlening(en) teruggebracht.');
   });
 
   // ==== BEHEERDER: voorraad beheren (verminderen / verwijderen) ====
@@ -954,7 +988,7 @@
       <div class="stock-item">
         <div class="stock-item-header">
           <div><strong>${i.Naam}</strong> <span class="mini-meta">(${i.Type || '—'} · ${i.Kleur || '—'})</span></div>
-          <button type="button" class="btn-mini-danger" onclick="deleteItem('${i.ID}', '${i.Naam.replace(/'/g, "\\'")}')">Verwijder volledig item</button>
+          <button type="button" class="btn-mini-danger" onclick="deleteItem('${i.ID}', '${i.Naam.replace(/'/g, "\\'")}')">Verwijder item</button>
         </div>
         ${[...i.Varianten].sort((a, b) => vergelijkMaat(maatLabel(a.Maat), maatLabel(b.Maat))).map(v => `
           <div class="stock-variant-row">
@@ -962,7 +996,7 @@
             <input type="number" min="1" placeholder="aantal" id="wijzig-${v.VariantID}">
             <button type="button" onclick="adjustStock('${v.VariantID}', 1)">Verhogen</button>
             <button type="button" class="btn-mini-danger" onclick="adjustStock('${v.VariantID}', -1)">Verminderen</button>
-            <button type="button" class="btn-mini-danger" onclick="deleteVariant('${v.VariantID}', '${String(v.Maat || 'deze maat').replace(/'/g, "\\'")}')">Verwijder deze maat</button>
+            <button type="button" class="btn-mini-danger" onclick="deleteVariant('${v.VariantID}', '${String(v.Maat || 'deze maat').replace(/'/g, "\\'")}')">Verwijder</button>
           </div>
         `).join('')}
       </div>
