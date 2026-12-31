@@ -96,6 +96,13 @@
   .tag img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 3px; border: 1px solid var(--tag-line); margin: 6px 0 10px; background: var(--tag-line); }
   .tag .noimg { width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px dashed var(--tag-soft); margin: 6px 0 10px; color: var(--tag-soft); font-size: 12px; background: var(--tag-line); }
   .tag h3 { font-family: 'Oswald', sans-serif; font-size: 18px; text-transform: uppercase; letter-spacing: 0.01em; margin: 0 0 4px; }
+  .tag img { cursor: zoom-in; }
+  #fotoGroot { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; padding: 56px 16px 24px; cursor: zoom-out; }
+  #fotoGroot.open { display: flex; }
+  #fotoGroot img { width: 100%; height: 100%; object-fit: contain; }
+  #fotoGroot button { position: absolute; top: 12px; right: 12px; padding: 8px 18px; border-radius: 20px; border: none; background: #fff; color: #111; font-size: 14px; cursor: pointer; }
+  .wis-filters { align-self: center; padding: 7px 18px; border-radius: 20px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font-family: 'Work Sans', sans-serif; font-size: 13px; cursor: pointer; }
+  .wis-filters:disabled { opacity: 0.45; cursor: default; }
   .meta { font-size: 12.5px; color: var(--tag-soft); margin-bottom: 8px; }
   .meta > div > span:not(:last-child)::after { content: ' · '; }
   .meta > div { line-height: 1.5; }
@@ -286,6 +293,7 @@
   <select id="filterKleur"><option value="">Alle kleuren</option></select>
   <select id="filterMaat"><option value="">Alle maten</option></select>
   </div>
+  <button type="button" class="wis-filters" id="wisFilters" disabled>Wis filters</button>
 </div>
 
 <main>
@@ -310,6 +318,7 @@
       </label>
     </div>
     <button type="button" class="actie print-knop" id="printOverviewBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg><span>Dit overzicht afdrukken</span></button>
+    <button type="button" class="actie print-knop" id="wordOverviewBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M8.5 12l1.5 6 2-5 2 5 1.5-6"/></svg><span>Opslaan als Word-bestand</span></button>
     <div class="sort-bar" role="group" aria-label="Sorteren">
       <span>Sorteer:</span>
       <button type="button" data-sort="leerkracht">Per leerkracht</button>
@@ -364,6 +373,8 @@
   </div>
 </aside>
 
+
+<div id="fotoGroot" role="dialog" aria-modal="true" aria-label="Grote foto"><button type="button">Sluiten</button><img alt=""></div>
 
 <div id="printArea">
   <h1 id="printTitle">Overzicht openstaande reservaties</h1>
@@ -612,7 +623,7 @@
   function uitleningenVan(item, v) { return (item.Uitleningen && item.Uitleningen[v]) || []; }
   function stuksVan(item, v) { return item.Varianten.reduce((som, x) => som + (Number(x[beschikbaarVeld(v)]) || 0), 0); }
   const stukTekst = n => n + (n === 1 ? ' stuk' : ' stuks');
-  const lenerTekst = u => esc(u.leerkracht) + (u.groep ? ' (groep ' + esc(u.groep) + ')' : '');
+  const lenerTekst = u => esc(u.leerkracht) + (u.groep ? ' - ' + esc(u.groep) : '');
 
   function render() {
     const categorieVal = filterCategorie.value;
@@ -644,13 +655,13 @@
       const lopend = uitleningenVan(i, currentVestiging);
       const vol = lopend.length >= MAX_UITLENINGEN;
       const status = lopend.length
-        ? `<div class="uitgeleend ${vol ? 'vol' : ''}"><strong>${lopend.length}x uitgeleend</strong>door ${lopend.map(lenerTekst).join(' en ')}</div>`
+        ? `<div class="uitgeleend ${vol ? 'vol' : ''}"><strong>${lopend.length}x uitgeleend</strong>${lopend.map(u => `<div>${lenerTekst(u)}</div>`).join('')}</div>`
         : '';
       const knopTekst = totaal <= 0 ? 'Geen stuks in ' + currentVestiging
         : vol ? 'Al ' + MAX_UITLENINGEN + ' keer uitgeleend'
         : lopend.length ? 'Reserveren (2de keer)' : 'Reserveren';
       const imgHtml = i.FotoURL
-        ? `<img src="${i.FotoURL}" alt="${i.Naam}" loading="lazy">`
+        ? `<img src="${i.FotoURL}" alt="${i.Naam}" loading="lazy" tabindex="0" role="button" title="Klik om de foto te vergroten">`
         : `<div class="noimg">Geen foto</div>`;
 
       const matenHtml = [...i.Varianten].sort((a, b) => vergelijkMaat(maatLabel(a.Maat), maatLabel(b.Maat))).map(v => {
@@ -683,6 +694,32 @@
   filterType.addEventListener('change', render);
   filterKleur.addEventListener('change', render);
   filterMaat.addEventListener('change', render);
+
+  const alleFilters = [filterCategorie, filterKledingsoort, filterType, filterKleur, filterMaat];
+  const wisKnop = document.getElementById('wisFilters');
+  alleFilters.forEach(f => f.addEventListener('change', () => { wisKnop.disabled = !alleFilters.some(x => x.value); }));
+  wisKnop.addEventListener('click', () => {
+    alleFilters.forEach(f => { f.value = ''; });
+    wisKnop.disabled = true;
+    render();
+  });
+
+  // Foto groot bekijken: klik op de foto, sluiten met een klik of Escape.
+  const fotoGroot = document.getElementById('fotoGroot');
+  function toonFoto(img) {
+    const groot = fotoGroot.querySelector('img');
+    groot.src = img.src.replace('sz=w600', 'sz=w1600');
+    groot.alt = img.alt;
+    fotoGroot.classList.add('open');
+    fotoGroot.querySelector('button').focus();
+  }
+  function sluitFoto() { fotoGroot.classList.remove('open'); }
+  document.addEventListener('click', e => { if (e.target.matches('.tag img')) toonFoto(e.target); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') sluitFoto();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tag img')) { e.preventDefault(); toonFoto(e.target); }
+  });
+  fotoGroot.addEventListener('click', sluitFoto);
 
   // ==== RESERVEREN (alles of niets) ====
   let modalVestiging = currentVestiging;
@@ -1132,38 +1169,101 @@
   // ==== AFDRUKOVERZICHT ====
   document.getElementById('printOverviewBtn').addEventListener('click', printOverview);
 
-  // Drukt precies af wat in het overzicht gekozen is (vestiging, leerkracht, sortering).
-  async function printOverview() {
-    if (!await laadOverzicht()) return;
+  // De inhoud van het overzicht (voor afdrukken én Word): precies wat gekozen is.
+  async function overzichtGegevens() {
+    if (!await laadOverzicht()) return null;
     const lijst = gefilterd();
-    if (lijst.length === 0) { showToast('Niets om af te drukken voor deze keuze.', true); return; }
+    if (lijst.length === 0) { showToast('Niets uitgeleend voor deze keuze.', true); return null; }
     const v = ovVestiging.value, wie = ovLeerkracht.value;
     const perGroep = adminSort === 'groep';
-    document.getElementById('printTitle').textContent = 'Overzicht uitgeleende kleding — ' + (v || 'beide vestigingen') + (wie ? ' — ' + wie : '');
-    document.getElementById('printDate').textContent = 'Afgedrukt op ' + new Date().toLocaleDateString('nl-BE') + ' · gesorteerd per ' + (perGroep ? 'groep' : 'leerkracht');
-    document.querySelector('#printTable thead').innerHTML = '<tr><th class="col-vink">Klaar</th><th>' + (perGroep ? 'Groep' : 'Leerkracht') + '</th><th>' + (perGroep ? 'Leerkracht' : 'Groep') + '</th><th>Item</th><th>Maten</th><th>Aantal</th>' + (v ? '' : '<th>Vestiging</th>') + '<th>Sinds</th></tr>';
     let vorigeKop = null, vorigeTweede = null;
-    document.getElementById('printTableBody').innerHTML = lijst.map(r => {
-      const kop = perGroep ? (r.groep || GEEN_GROEP) : r.leerkracht;
-      const tweede = perGroep ? r.leerkracht : (r.groep || GEEN_GROEP);
-      const nieuweKop = kop !== vorigeKop;
-      const toonTweede = nieuweKop || tweede !== vorigeTweede;
-      vorigeKop = kop; vorigeTweede = tweede;
-      return `
-        <tr class="${nieuweKop ? 'new-teacher' : ''}">
-          <td class="vink"><span class="vinkvak"></span></td>
-          <td>${nieuweKop ? esc(kop) : ''}</td>
-          <td>${toonTweede ? esc(tweede) : ''}</td>
-          <td>${esc(r.item)}</td>
-          <td>${esc(r.maten)}</td>
-          <td>${esc(r.aantal)}</td>
-          ${v ? '' : '<td>' + esc(r.vestiging) + '</td>'}
-          <td>${esc(r.datum)}</td>
-        </tr>`;
-    }).join('');
+    return {
+      titel: 'Overzicht uitgeleende kleding — ' + (v || 'beide vestigingen') + (wie ? ' — ' + wie : ''),
+      onder: ' op ' + new Date().toLocaleDateString('nl-BE') + ' · gesorteerd per ' + (perGroep ? 'groep' : 'leerkracht'),
+      kolommen: ['Klaar', perGroep ? 'Groep' : 'Leerkracht', perGroep ? 'Leerkracht' : 'Groep', 'Item', 'Maten', 'Aantal'].concat(v ? [] : ['Vestiging'], ['Sinds']),
+      rijen: lijst.map(r => {
+        const kop = perGroep ? (r.groep || GEEN_GROEP) : r.leerkracht;
+        const tweede = perGroep ? r.leerkracht : (r.groep || GEEN_GROEP);
+        const nieuw = kop !== vorigeKop;
+        const toonTweede = nieuw || tweede !== vorigeTweede;
+        vorigeKop = kop; vorigeTweede = tweede;
+        return { nieuw, cellen: [nieuw ? kop : '', toonTweede ? tweede : '', r.item, r.maten, r.aantal].concat(v ? [] : [r.vestiging], [r.datum]) };
+      })
+    };
+  }
 
+  async function printOverview() {
+    const o = await overzichtGegevens();
+    if (!o) return;
+    document.getElementById('printTitle').textContent = o.titel;
+    document.getElementById('printDate').textContent = 'Afgedrukt' + o.onder;
+    document.querySelector('#printTable thead').innerHTML = '<tr>' + o.kolommen.map((k, n) => `<th${n === 0 ? ' class="col-vink"' : ''}>${k}</th>`).join('') + '</tr>';
+    document.getElementById('printTableBody').innerHTML = o.rijen.map(r =>
+      `<tr class="${r.nieuw ? 'new-teacher' : ''}"><td class="vink"><span class="vinkvak"></span></td>${r.cellen.map(c => '<td>' + esc(c) + '</td>').join('')}</tr>`).join('');
     document.body.classList.add('printing');
     window.print();
+  }
+
+  // ==== WORD-BESTAND (.docx) ====
+  // Een .docx is een zip-bestand met een paar XML-bestanden. Dat maken we hier zelf,
+  // zodat er geen extra programma of bibliotheek nodig is.
+  document.getElementById('wordOverviewBtn').addEventListener('click', wordOverview);
+
+  async function wordOverview() {
+    const o = await overzichtGegevens();
+    if (!o) return;
+    const x = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const tekst = (t, vet, grootte) => `<w:p><w:pPr><w:spacing w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>${vet ? '<w:b/>' : ''}<w:sz w:val="${grootte || 20}"/></w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p>`;
+    const breedtes = o.kolommen.length === 8 ? [800, 2100, 2100, 3600, 2600, 900, 1300, 1300] : [800, 2300, 2300, 4200, 3000, 900, 1300];
+    const rij = (cellen, kop, dik) => '<w:tr>' + (kop ? '<w:trPr><w:tblHeader/></w:trPr>' : '') + cellen.map((c, n) =>
+      `<w:tc><w:tcPr><w:tcW w:w="${breedtes[n]}" w:type="dxa"/>${dik ? '<w:tcBorders><w:top w:val="single" w:sz="16" w:color="000000"/></w:tcBorders>' : ''}${kop ? '<w:shd w:val="clear" w:fill="EDEDED"/>' : ''}</w:tcPr>${tekst(c, kop)}</w:tc>`).join('') + '</w:tr>';
+    const rand = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => `<w:${k} w:val="single" w:sz="4" w:color="999999"/>`).join('');
+    const body = tekst(o.titel, true, 32) + tekst('Opgemaakt' + o.onder) +
+      `<w:tbl><w:tblPr><w:tblW w:w="${breedtes.reduce((a, b) => a + b)}" w:type="dxa"/><w:tblBorders>${rand}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr>` +
+      '<w:tblGrid>' + breedtes.map(b => `<w:gridCol w:w="${b}"/>`).join('') + '</w:tblGrid>' +
+      rij(o.kolommen, true) + o.rijen.map(r => rij(['☐'].concat(r.cellen), false, r.nieuw)).join('') + '</w:tbl><w:p/>';
+    const kop = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const bestanden = {
+      '[Content_Types].xml': kop + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      '_rels/.rels': kop + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+      // liggend A4
+      'word/document.xml': kop + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body +
+        '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850"/></w:sectPr></w:body></w:document>'
+    };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(maakZip(bestanden));
+    a.download = 'Overzicht kleding ' + (ovVestiging.value || 'beide vestigingen') + (ovLeerkracht.value ? ' ' + ovLeerkracht.value.replace(/[^\p{L}\p{N} ]/gu, '') : '') + '.docx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // Eenvoudige zip zonder compressie.
+  function maakZip(bestanden) {
+    const enc = new TextEncoder();
+    const crc = data => {
+      let c = ~0;
+      for (const byte of data) { c ^= byte; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); }
+      return ~c >>> 0;
+    };
+    const blok = velden => {
+      const uit = [];
+      velden.forEach(([waarde, lengte]) => { for (let i = 0; i < lengte; i++) uit.push((waarde >>> (8 * i)) & 255); });
+      return new Uint8Array(uit);
+    };
+    const delen = [], index = [];
+    let positie = 0;
+    Object.entries(bestanden).forEach(([naam, inhoud]) => {
+      const n = enc.encode(naam), d = enc.encode(inhoud);
+      const info = [[20, 2], [0, 2], [0, 2], [0, 2], [33, 2], [crc(d), 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]];
+      delen.push(blok([[0x04034b50, 4]].concat(info)), n, d);
+      index.push(blok([[0x02014b50, 4], [20, 2]].concat(info, [[0, 2], [0, 2], [0, 2], [0, 4], [positie, 4]])), n);
+      positie += 30 + n.length + d.length;
+    });
+    const indexGrootte = index.reduce((t, d) => t + d.length, 0), aantal = index.length / 2;
+    const einde = blok([[0x06054b50, 4], [0, 2], [0, 2], [aantal, 2], [aantal, 2], [indexGrootte, 4], [positie, 4], [0, 2]]);
+    return new Blob(delen.concat(index, [einde]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
   window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
 
